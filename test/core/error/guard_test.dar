@@ -1,0 +1,34 @@
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:harvest_haven_mobile/core/error/exceptions.dart';
+import 'package:harvest_haven_mobile/core/error/failures.dart';
+import 'package:harvest_haven_mobile/core/error/guard.dart';
+
+void main() {
+  test('returns Right with the value', () async {
+    final result = await guardCall<int>(() async => 5);
+
+    expect(result, const Right<Failure, int>(5));
+  });
+
+  test('maps UnauthorizedException', () async {
+    final result = await guardCall<int>(
+        () async => throw const UnauthorizedException('no'));
+
+    expect(result, const Left<Failure, int>(UnauthorizedFailure('no')));
+  });
+
+  test('maps NetworkException', () async {
+    final result = await guardCall<int>(
+        () async => throw const NetworkException('offline'));
+
+    expect(result, const Left<Failure, int>(NetworkFailure('offline')));
+  });
+
+  test('maps ServerException', () async {
+    final result =
+        await guardCall<int>(() async => throw const ServerException('boom'));
+
+    expect(result, const Left<Failure, int>(ServerFailure('boom')));
+  });
+}
