@@ -1,17 +1,55 @@
-import 'package:dartz/dartz.dart';
-import 'package:harvest_haven_mobile/core/error/failures.dart';
-import 'package:harvest_haven_mobile/core/error/guard.dart';
-import 'package:harvest_haven_mobile/features/home/data/datasources/home_remote_datasource.dart';
-import 'package:harvest_haven_mobile/features/home/domain/entities/dashboard_summary.dart';
-import 'package:harvest_haven_mobile/features/home/domain/repositories/home_repository.dart';
+import 'package:flutter/material.dart';
+import 'package:harvest_haven_mobile/core/theme/app_dimens.dart';
+import 'package:harvest_haven_mobile/core/theme/text_styles.dart';
+import 'package:harvest_haven_mobile/core/utils/currency_formatter.dart';
 
-class HomeRepositoryImpl implements HomeRepository {
-  HomeRepositoryImpl({required HomeRemoteDataSource remote})
-      : _remote = remote;
+/// Coloured card: "Money received" (green) or "Money withdrawn" (red).
+class MoneyActivityCard extends StatelessWidget {
+  const MoneyActivityCard({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.icon,
+    required this.background,
+  });
 
-  final HomeRemoteDataSource _remote;
+  final String label;
+  final num amount;
+  final IconData icon;
+  final Color background;
 
   @override
-  Future<Either<Failure, DashboardSummary>> getDashboard() =>
-      guardCall<DashboardSummary>(() => _remote.getDashboard());
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppDimens.cardPadding),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppDimens.radius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 24, color: Colors.white),
+          const SizedBox(height: AppDimens.s12),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.paragraphSmall.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: AppDimens.s4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Money.number(amount),
+              style: AppText.h3.copyWith(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

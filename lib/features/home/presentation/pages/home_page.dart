@@ -16,13 +16,14 @@ import 'package:harvest_haven_mobile/features/home/presentation/widgets/money_ac
 import 'package:harvest_haven_mobile/features/home/presentation/widgets/performance_card.dart';
 import 'package:harvest_haven_mobile/features/home/presentation/widgets/view_buttons_row.dart';
 
-/// Needs a HomeCubit above it (see main.dart) and a Scaffold (the shell).
+/// Needs a HomeCubit above it and a Scaffold (provided by the router shell).
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
     required this.onViewReport,
     required this.onViewSavings,
     required this.onViewWithdrawals,
+    this.onViewAnalytics,
     this.onBellTap,
     this.onAvatarTap,
     this.now,
@@ -31,6 +32,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onViewReport;
   final VoidCallback onViewSavings;
   final VoidCallback onViewWithdrawals;
+  final VoidCallback? onViewAnalytics;
   final VoidCallback? onBellTap;
   final VoidCallback? onAvatarTap;
 
@@ -69,13 +71,18 @@ class HomePage extends StatelessWidget {
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
-                  AppDimens.s24, AppDimens.s16, AppDimens.s24, AppDimens.s24),
+                AppDimens.s24,
+                AppDimens.s16,
+                AppDimens.s24,
+                AppDimens.s24,
+              ),
               child: _Content(
                 summary: summary,
                 greeting: AppDates.greeting((now ?? DateTime.now)()),
                 onViewReport: onViewReport,
                 onViewSavings: onViewSavings,
                 onViewWithdrawals: onViewWithdrawals,
+                onViewAnalytics: onViewAnalytics,
                 onBellTap: onBellTap,
                 onAvatarTap: onAvatarTap,
               ),
@@ -94,6 +101,7 @@ class _Content extends StatelessWidget {
     required this.onViewReport,
     required this.onViewSavings,
     required this.onViewWithdrawals,
+    this.onViewAnalytics,
     this.onBellTap,
     this.onAvatarTap,
   });
@@ -103,6 +111,7 @@ class _Content extends StatelessWidget {
   final VoidCallback onViewReport;
   final VoidCallback onViewSavings;
   final VoidCallback onViewWithdrawals;
+  final VoidCallback? onViewAnalytics;
   final VoidCallback? onBellTap;
   final VoidCallback? onAvatarTap;
 
@@ -111,28 +120,42 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Align(
+          alignment: Alignment.centerRight,
+          child: AvatarBellHeader(
+            unreadCount: summary.unreadNotifications,
+            onBellTap: onBellTap,
+            onAvatarTap: onAvatarTap,
+          ),
+        ),
+        const SizedBox(height: AppDimens.s8),
+        Text(
+          '$greeting,\n${summary.displayName}!',
+          style: AppText.display.copyWith(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: AppDimens.s20),
+        BalanceCard(
+          summary: summary,
+          onViewReport: onViewReport,
+          onViewAnalytics: onViewAnalytics,
+        ),
+        const SizedBox(height: AppDimens.s20),
+        const Row(
           children: [
             Expanded(
-              child: Text('$greeting,\n${summary.displayName}!',
-                  style: AppText.h1),
+              child: Text('Performance', style: AppText.paragraphMediumBold),
             ),
-            AvatarBellHeader(
-              unreadCount: summary.unreadNotifications,
-              onBellTap: onBellTap,
-              onAvatarTap: onAvatarTap,
+            SizedBox(width: AppDimens.s12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: StatusChip('Today', background: AppColors.danger),
+              ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppDimens.s24),
-        BalanceCard(summary: summary, onViewReport: onViewReport),
-        const SizedBox(height: AppDimens.s20),
-        Row(
-          children: [
-            const Text('Performance', style: AppText.paragraphMediumBold),
-            const SizedBox(width: AppDimens.s8),
-            const StatusChip('Today', background: AppColors.danger),
           ],
         ),
         const SizedBox(height: AppDimens.s12),
@@ -156,7 +179,7 @@ class _Content extends StatelessWidget {
                       key: const Key('money_received'),
                       label: 'Money received',
                       amount: summary.receivedToday,
-                      icon: Icons.south_west_rounded,
+                      icon: Icons.view_in_ar_rounded,
                       background: AppColors.primaryDeep,
                     ),
                     const SizedBox(height: AppDimens.s12),
@@ -164,7 +187,7 @@ class _Content extends StatelessWidget {
                       key: const Key('money_withdrawn'),
                       label: 'Money withdrawn',
                       amount: summary.withdrawnToday,
-                      icon: Icons.north_east_rounded,
+                      icon: Icons.view_in_ar_outlined,
                       background: AppColors.danger,
                     ),
                   ],

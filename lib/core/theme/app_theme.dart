@@ -66,11 +66,8 @@ class AppTheme {
         ),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? AppColors.primaryDeep
-              : Colors.transparent,
-        ),
+        fillColor: WidgetStateProperty.all(Colors.transparent),
+        checkColor: WidgetStateProperty.all(AppColors.primaryDeep),
         side: const BorderSide(color: AppColors.primaryDeep, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),

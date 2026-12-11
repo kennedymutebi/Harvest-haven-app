@@ -10,6 +10,7 @@ import 'package:harvest_haven_mobile/core/widgets/app_button.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/entities/user.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:harvest_haven_mobile/features/auth/presentation/widgets/padlock_illustration.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
@@ -144,5 +145,30 @@ void main() {
     await tester.tap(link);
 
     expect(tapped, isTrue);
+  });
+
+  testWidgets('renders CustomPaint padlock fallback cleanly on compact Android width',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920); // 360 x 640 at 3x
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: BlocProvider<AuthBloc>(
+          create: (_) => AuthBloc(signIn: signIn),
+          child: SignInPage(
+            onSuccess: () {},
+            onSignUp: () {},
+            onForgotPassword: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PadlockIllustration), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

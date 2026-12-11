@@ -37,7 +37,7 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('Type your new password'), findsOneWidget);
-    expect(find.text('Confirm password'), findsOneWidget);
+    expect(find.text('Confirm password'), findsNWidgets(2));
     expect(find.byType(TextFormField), findsNWidgets(2));
   });
 

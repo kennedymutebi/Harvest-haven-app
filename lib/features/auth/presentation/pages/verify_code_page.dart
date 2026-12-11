@@ -106,6 +106,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                           AppButton(
                             label: 'Resend',
                             width: 100,
+                            solidColor: AppColors.primaryDark,
                             onPressed: loading
                                 ? null
                                 : () => context
@@ -141,10 +142,13 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
                   ),
                 ),
                 const SizedBox(height: AppDimens.s24),
-                AppTextLink(
-                  'Change your phone number',
-                  onPressed: widget.onChangeContact,
-                  style: AppText.link.copyWith(color: AppColors.link),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppTextLink(
+                    'Change your phone number',
+                    onPressed: widget.onChangeContact,
+                    style: AppText.link.copyWith(color: AppColors.link),
+                  ),
                 ),
                 const SizedBox(height: 120), // room for the wave
               ],

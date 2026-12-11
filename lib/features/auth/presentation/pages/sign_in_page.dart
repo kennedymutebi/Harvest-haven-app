@@ -9,6 +9,7 @@ import 'package:harvest_haven_mobile/core/widgets/app_scaffold.dart';
 import 'package:harvest_haven_mobile/core/widgets/app_text_field.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/widgets/auth_illustration.dart';
+import 'package:harvest_haven_mobile/features/auth/presentation/widgets/padlock_illustration.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({
@@ -64,7 +65,7 @@ class _SignInPageState extends State<SignInPage> {
       builder: (context, state) {
         return AppScaffold(
           title: 'Sign in',
-          showWave: true,
+          showBottomBand: true,
           child: Form(
             key: _formKey,
             child: Column(
@@ -79,6 +80,7 @@ class _SignInPageState extends State<SignInPage> {
                   child: AuthIllustration(
                     assetPath: SignInPage.lockAsset,
                     fallbackIcon: Icons.lock_outline_rounded,
+                    fallbackWidget: PadlockIllustration(size: 96),
                   ),
                 ),
                 const SizedBox(height: AppDimens.s24),
@@ -114,21 +116,24 @@ class _SignInPageState extends State<SignInPage> {
                   onPressed: _submit,
                 ),
                 const SizedBox(height: AppDimens.s20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text("Don't have an account?",
-                        style: AppText.paragraphMedium),
-                    const SizedBox(width: AppDimens.s8),
-                    AppTextLink(
-                      'Sign Up',
-                      onPressed: widget.onSignUp,
-                      style: AppText.paragraphMediumBold
-                          .copyWith(color: AppColors.primaryDeep),
-                    ),
-                  ],
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimens.s8,
+                    children: [
+                      const Text("Don't have an account?",
+                          style: AppText.paragraphMedium),
+                      AppTextLink(
+                        'Sign Up',
+                        onPressed: widget.onSignUp,
+                        style: AppText.paragraphMediumBold
+                            .copyWith(color: AppColors.primaryDeep),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 120), // room for the wave
+                const SizedBox(height: AppDimens.s32),
               ],
             ),
           ),

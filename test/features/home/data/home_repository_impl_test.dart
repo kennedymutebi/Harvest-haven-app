@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harvest_haven_mobile/core/error/exceptions.dart';
 import 'package:harvest_haven_mobile/core/error/failures.dart';
 import 'package:harvest_haven_mobile/features/home/data/models/dashboard_summary_model.dart';
+import 'package:harvest_haven_mobile/features/home/data/models/home_analytics_model.dart';
 import 'package:harvest_haven_mobile/features/home/data/repositories/home_repository_impl.dart';
 import 'package:harvest_haven_mobile/features/home/domain/entities/dashboard_summary.dart';
+import 'package:harvest_haven_mobile/features/home/domain/entities/home_analytics.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/mocks.dart';
@@ -71,5 +73,33 @@ void main() {
         result,
         const Left<Failure, DashboardSummary>(
             UnauthorizedFailure('expired')));
+  });
+
+  test('getAnalytics returns analytics model on success', () async {
+    const analyticsModel = HomeAnalyticsModel(
+      totalSavingThisMonth: 5300000,
+      balance: 1000,
+      selectedMonth: 'Apr',
+      unreadNotifications: 3,
+      balanceSeries: [],
+      monthlySavings: [],
+    );
+    when(() => remote.getAnalytics()).thenAnswer((_) async => analyticsModel);
+
+    final result = await repo.getAnalytics();
+
+    expect(result, const Right<Failure, HomeAnalytics>(analyticsModel));
+  });
+
+  test('getAnalytics maps UnimplementedError to ServerFailure', () async {
+    when(() => remote.getAnalytics())
+        .thenThrow(UnimplementedError('pending endpoint'));
+
+    final result = await repo.getAnalytics();
+
+    expect(
+      result,
+      const Left<Failure, HomeAnalytics>(ServerFailure('pending endpoint')),
+    );
   });
 }

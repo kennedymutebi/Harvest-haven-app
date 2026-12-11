@@ -13,6 +13,8 @@ class AppButton extends StatefulWidget {
     this.isLoading = false,
     this.icon,
     this.width,
+    this.solidColor,
+    this.disabledColor = AppColors.buttonDisabled,
   });
 
   final String label;
@@ -20,6 +22,8 @@ class AppButton extends StatefulWidget {
   final bool isLoading;
   final IconData? icon;
   final double? width; // null = full width
+  final Color? solidColor;
+  final Color disabledColor;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -33,13 +37,14 @@ class _AppButtonState extends State<AppButton> {
     final disabled = widget.onPressed == null;
     final tappable = !disabled && !widget.isLoading;
     final radius = BorderRadius.circular(AppDimens.radius);
+    final useGradient = !disabled && !_pressed && widget.solidColor == null;
 
     final decoration = BoxDecoration(
       borderRadius: radius,
-      gradient: (!disabled && !_pressed) ? AppColors.primaryGradient : null,
+      gradient: useGradient ? AppColors.primaryGradient : null,
       color: disabled
-          ? AppColors.buttonDisabled
-          : (_pressed ? AppColors.buttonPressed : null),
+          ? widget.disabledColor
+          : (_pressed ? AppColors.buttonPressed : widget.solidColor),
     );
 
     final Widget content = widget.isLoading
@@ -49,15 +54,21 @@ class _AppButtonState extends State<AppButton> {
             child: CircularProgressIndicator(
                 strokeWidth: 2, color: AppColors.onPrimary),
           )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.icon != null) ...[
-                Icon(widget.icon, size: 20, color: AppColors.onPrimary),
-                const SizedBox(width: AppDimens.s8),
-              ],
-              Text(widget.label, style: AppText.button),
-            ],
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppDimens.s12),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.icon != null) ...[
+                    Icon(widget.icon, size: 20, color: AppColors.onPrimary),
+                    const SizedBox(width: AppDimens.s8),
+                  ],
+                  Text(widget.label, style: AppText.button),
+                ],
+              ),
+            ),
           );
 
     return SizedBox(

@@ -155,19 +155,22 @@ class _SignUpPageState extends State<SignUpPage> {
                   onPressed: _submit,
                 ),
                 const SizedBox(height: AppDimens.s16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Have an account?',
-                        style: AppText.paragraphMedium),
-                    const SizedBox(width: AppDimens.s8),
-                    AppTextLink(
-                      'Sign In',
-                      onPressed: widget.onSignIn,
-                      style: AppText.paragraphMediumBold
-                          .copyWith(color: AppColors.primaryDeep),
-                    ),
-                  ],
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimens.s8,
+                    children: [
+                      const Text('Have an account?',
+                          style: AppText.paragraphMedium),
+                      AppTextLink(
+                        'Sign In',
+                        onPressed: widget.onSignIn,
+                        style: AppText.paragraphMediumBold
+                            .copyWith(color: AppColors.primaryDeep),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 120), // room for the wave
               ],

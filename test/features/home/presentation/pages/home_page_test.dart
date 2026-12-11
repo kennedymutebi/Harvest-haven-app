@@ -31,8 +31,10 @@ void main() {
     VoidCallback? onViewReport,
     VoidCallback? onViewSavings,
     VoidCallback? onViewWithdrawals,
+    VoidCallback? onViewAnalytics,
+    Size physicalSize = const Size(1290, 2796),
   }) async {
-    tester.view.physicalSize = const Size(1290, 2796); // 430 x 932 at 3x
+    tester.view.physicalSize = physicalSize;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
@@ -51,6 +53,7 @@ void main() {
               onViewReport: onViewReport ?? () {},
               onViewSavings: onViewSavings ?? () {},
               onViewWithdrawals: onViewWithdrawals ?? () {},
+              onViewAnalytics: onViewAnalytics,
             ),
           ),
         ),
@@ -137,5 +140,26 @@ void main() {
     await tapVisible(tester, find.text('View withdrawals'));
 
     expect([report, savings, withdrawals], [1, 1, 1]);
+  });
+
+  testWidgets('tapping Last month or This month calls onViewAnalytics',
+      (tester) async {
+    stubSuccess();
+    var analyticsTaps = 0;
+    await pumpPage(tester, onViewAnalytics: () => analyticsTaps++);
+
+    await tapVisible(tester, find.byKey(const Key('metric_last_month')));
+    await tapVisible(tester, find.byKey(const Key('metric_this_month')));
+
+    expect(analyticsTaps, 2);
+  });
+
+  testWidgets('renders cleanly on compact 360x640 Android viewport',
+      (tester) async {
+    stubSuccess();
+    await pumpPage(tester, physicalSize: const Size(1080, 1920));
+
+    expect(find.text('UGX 484,010'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

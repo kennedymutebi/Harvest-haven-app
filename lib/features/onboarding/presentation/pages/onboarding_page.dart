@@ -57,7 +57,7 @@ class OnboardingPage extends StatelessWidget {
                     child: Image.asset(
                       assetPath,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, _, _) => const Icon(
                         Icons.savings_outlined,
                         size: 120,
                         color: AppColors.primaryDeep,

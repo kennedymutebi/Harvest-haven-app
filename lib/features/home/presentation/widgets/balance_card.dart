@@ -13,10 +13,12 @@ class BalanceCard extends StatelessWidget {
     super.key,
     required this.summary,
     required this.onViewReport,
+    this.onViewAnalytics,
   });
 
   final DashboardSummary summary;
   final VoidCallback onViewReport;
+  final VoidCallback? onViewAnalytics;
 
   /// 48.7 -> "+48.70%", -3.2 -> "-3.20%"
   static String formatChange(double percent) =>
@@ -31,9 +33,22 @@ class BalanceCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('Total Balance', style: AppText.paragraphMedium),
-            const Spacer(),
-            AppTextLink('View report', onPressed: onViewReport),
+            Expanded(
+              child: Text(
+                'Total Balance',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.paragraphLarge
+                    .copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+            const SizedBox(width: AppDimens.s8),
+            AppTextLink(
+              'View report',
+              onPressed: onViewReport,
+              style: AppText.paragraphMediumBold
+                  .copyWith(color: AppColors.primaryDeep),
+            ),
           ],
         ),
         const SizedBox(height: AppDimens.s8),
@@ -45,11 +60,14 @@ class BalanceCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   Money.ugx(summary.totalBalance),
-                  style: AppText.h1.copyWith(fontSize: 28),
+                  style: AppText.h1.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: AppDimens.s8),
+            const SizedBox(width: AppDimens.s12),
             StatusChip(
               formatChange(summary.changePercent),
               background: positive ? AppColors.primaryDeep : AppColors.danger,
@@ -60,26 +78,43 @@ class BalanceCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-                child: MetricCard(
-                    label: 'Withdrawals', amount: summary.withdrawals)),
+              child: MetricCard(
+                label: 'Withdrawals',
+                amount: summary.withdrawals,
+              ),
+            ),
             const SizedBox(width: AppDimens.s8),
             Expanded(
-                child: MetricCard(label: 'Charges', amount: summary.charges)),
+              child: MetricCard(label: 'Charges', amount: summary.charges),
+            ),
             const SizedBox(width: AppDimens.s8),
             Expanded(
-                child: MetricCard(label: 'Deposits', amount: summary.deposits)),
+              child: MetricCard(label: 'Deposits', amount: summary.deposits),
+            ),
           ],
         ),
-        const SizedBox(height: AppDimens.s8),
+        const SizedBox(height: AppDimens.s12),
         Row(
           children: [
             Expanded(
-                child:
-                    MetricCard(label: 'Last month', amount: summary.lastMonth)),
-            const SizedBox(width: AppDimens.s8),
+              child: MetricCard(
+                key: const Key('metric_last_month'),
+                label: 'Last month',
+                amount: summary.lastMonth,
+                showChevron: true,
+                onTap: onViewAnalytics,
+              ),
+            ),
+            const SizedBox(width: AppDimens.s12),
             Expanded(
-                child:
-                    MetricCard(label: 'This month', amount: summary.thisMonth)),
+              child: MetricCard(
+                key: const Key('metric_this_month'),
+                label: 'This month',
+                amount: summary.thisMonth,
+                showChevron: true,
+                onTap: onViewAnalytics,
+              ),
+            ),
           ],
         ),
       ],

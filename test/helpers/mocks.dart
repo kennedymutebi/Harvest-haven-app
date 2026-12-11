@@ -12,6 +12,32 @@ import 'package:harvest_haven_mobile/features/auth/presentation/bloc/sign_up_cub
 import 'package:harvest_haven_mobile/features/home/data/datasources/home_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/home/domain/repositories/home_repository.dart';
 import 'package:harvest_haven_mobile/features/home/domain/usecases/get_dashboard.dart';
+import 'package:harvest_haven_mobile/features/home/domain/usecases/get_home_analytics.dart';
+import 'package:harvest_haven_mobile/features/messages/data/datasources/messages_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/messages/domain/repositories/messages_repository.dart';
+import 'package:harvest_haven_mobile/features/messages/domain/usecases/get_messages.dart';
+import 'package:harvest_haven_mobile/features/messages/domain/usecases/send_message.dart';
+import 'package:harvest_haven_mobile/features/notifications/data/datasources/notifications_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/get_notifications.dart';
+import 'package:harvest_haven_mobile/features/savings/data/datasources/savings_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/savings/domain/repositories/savings_repository.dart';
+import 'package:harvest_haven_mobile/features/savings/domain/usecases/get_savings.dart';
+import 'package:harvest_haven_mobile/features/savings/domain/usecases/get_withdrawals.dart';
+import 'package:harvest_haven_mobile/features/settings/data/datasources/settings_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/repositories/settings_repository.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/change_account_password.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/get_profile.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_avatar.dart';
+import 'package:harvest_haven_mobile/features/targets/data/datasources/targets_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/repositories/targets_repository.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/create_target.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/get_targets.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/save_target_draft.dart';
+import 'package:harvest_haven_mobile/features/transactions/data/datasources/transactions_remote_datasource.dart';
+import 'package:harvest_haven_mobile/features/transactions/domain/repositories/transactions_repository.dart';
+import 'package:harvest_haven_mobile/features/transactions/domain/usecases/get_history.dart';
+import 'package:harvest_haven_mobile/features/transactions/domain/usecases/get_transactions.dart';
 import 'package:mocktail/mocktail.dart';
 
 // auth
@@ -42,3 +68,69 @@ class MockHomeRepository extends Mock implements HomeRepository {}
 class MockHomeRemoteDataSource extends Mock implements HomeRemoteDataSource {}
 
 class MockGetDashboard extends Mock implements GetDashboard {}
+
+class MockGetHomeAnalytics extends Mock implements GetHomeAnalytics {}
+
+// savings
+class MockSavingsRepository extends Mock implements SavingsRepository {}
+
+class MockSavingsRemoteDataSource extends Mock
+    implements SavingsRemoteDataSource {}
+
+class MockGetSavings extends Mock implements GetSavings {}
+
+class MockGetWithdrawals extends Mock implements GetWithdrawals {}
+
+// transactions
+class MockTransactionsRepository extends Mock
+    implements TransactionsRepository {}
+
+class MockTransactionsRemoteDataSource extends Mock
+    implements TransactionsRemoteDataSource {}
+
+class MockGetTransactions extends Mock implements GetTransactions {}
+
+class MockGetHistory extends Mock implements GetHistory {}
+
+// targets
+class MockTargetsRepository extends Mock implements TargetsRepository {}
+
+class MockTargetsRemoteDataSource extends Mock
+    implements TargetsRemoteDataSource {}
+
+class MockGetTargets extends Mock implements GetTargets {}
+
+class MockCreateTarget extends Mock implements CreateTarget {}
+
+class MockSaveTargetDraft extends Mock implements SaveTargetDraft {}
+
+// messages
+class MockMessagesRepository extends Mock implements MessagesRepository {}
+
+class MockMessagesRemoteDataSource extends Mock
+    implements MessagesRemoteDataSource {}
+
+class MockGetMessages extends Mock implements GetMessages {}
+
+class MockSendMessage extends Mock implements SendMessage {}
+
+// notifications
+class MockNotificationsRepository extends Mock
+    implements NotificationsRepository {}
+
+class MockNotificationsRemoteDataSource extends Mock
+    implements NotificationsRemoteDataSource {}
+
+class MockGetNotifications extends Mock implements GetNotifications {}
+
+// settings
+class MockSettingsRepository extends Mock implements SettingsRepository {}
+
+class MockSettingsRemoteDataSource extends Mock
+    implements SettingsRemoteDataSource {}
+
+class MockGetProfile extends Mock implements GetProfile {}
+
+class MockUpdateAvatar extends Mock implements UpdateAvatar {}
+
+class MockChangeAccountPassword extends Mock implements ChangeAccountPassword {}

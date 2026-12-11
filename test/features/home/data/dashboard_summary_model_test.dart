@@ -21,7 +21,7 @@ void main() {
       'unread_notifications': 3,
     });
 
-    expect(model, sampleDashboard);
+    expect(model.props, sampleDashboard.props);
   });
 
   test('fromJson accepts whole numbers for decimal fields', () {

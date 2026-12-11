@@ -7,11 +7,13 @@ class AuthIllustration extends StatelessWidget {
     super.key,
     required this.assetPath,
     required this.fallbackIcon,
-    this.circleColor = const Color(0xFFE4E3FF), // ESTIMATED
+    this.fallbackWidget,
+    this.circleColor = const Color(0xFFE4E3FF),
   });
 
   final String assetPath;
   final IconData fallbackIcon;
+  final Widget? fallbackWidget;
   final Color circleColor;
 
   @override
@@ -36,8 +38,9 @@ class AuthIllustration extends StatelessWidget {
               child: Image.asset(
                 assetPath,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(fallbackIcon,
-                    size: 72, color: AppColors.primaryDeep),
+                errorBuilder: (_, _, _) =>
+                    fallbackWidget ??
+                    Icon(fallbackIcon, size: 72, color: AppColors.primaryDeep),
               ),
             ),
           ),

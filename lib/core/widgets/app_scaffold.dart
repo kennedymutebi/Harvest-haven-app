@@ -13,6 +13,7 @@ class AppScaffold extends StatelessWidget {
     this.showBack = true,
     this.onBack,
     this.showWave = false,
+    this.showBottomBand = false,
     this.bottomNavigationBar,
   });
 
@@ -21,6 +22,7 @@ class AppScaffold extends StatelessWidget {
   final bool showBack;
   final VoidCallback? onBack;
   final bool showWave;
+  final bool showBottomBand;
   final Widget? bottomNavigationBar;
 
   // ESTIMATED header colors, replace with Figma values if different.
@@ -69,32 +71,50 @@ class AppScaffold extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Container(
-                width: double.infinity,
-                clipBehavior: Clip.antiAlias,
-                decoration: const BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(AppDimens.radiusPanel)),
-                ),
-                child: Stack(
-                  children: [
-                    if (showWave && !keyboardOpen)
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: IgnorePointer(child: AppWave()),
+              child: Stack(
+                children: [
+                  if (showBottomBand && !keyboardOpen)
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 72,
+                      child: ColoredBox(color: AppColors.primaryDeep),
+                    ),
+                  Positioned.fill(
+                    bottom: (showBottomBand && !keyboardOpen) ? 28 : 0,
+                    child: Container(
+                      width: double.infinity,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: (showBottomBand && !keyboardOpen)
+                            ? BorderRadius.circular(AppDimens.radiusPanel)
+                            : const BorderRadius.vertical(
+                                top: Radius.circular(AppDimens.radiusPanel),
+                              ),
                       ),
-                    Positioned.fill(
-                      child: SingleChildScrollView(
-                        padding:
-                            const EdgeInsets.all(AppDimens.screenPadding),
-                        child: child,
+                      child: Stack(
+                        children: [
+                          if (showWave && !keyboardOpen)
+                            const Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: IgnorePointer(child: AppWave()),
+                            ),
+                          Positioned.fill(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(
+                                  AppDimens.screenPadding),
+                              child: child,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ],

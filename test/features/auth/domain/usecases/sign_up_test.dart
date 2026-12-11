@@ -34,7 +34,7 @@ void main() {
       );
 
   Matcher failsWith(String message) =>
-      Left<Failure, User>(ValidationFailure(message));
+      equals(Left<Failure, User>(ValidationFailure(message)));
 
   test('calls the repository with trimmed values when valid', () async {
     when(() => repo.signUp(

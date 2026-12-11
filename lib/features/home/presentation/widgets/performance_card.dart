@@ -4,7 +4,7 @@ import 'package:harvest_haven_mobile/core/theme/colors.dart';
 import 'package:harvest_haven_mobile/core/theme/text_styles.dart';
 import 'package:harvest_haven_mobile/core/widgets/progress_ring.dart';
 
-/// Green gradient card with the progress ring and caption.
+/// Green gradient card with the thick progress ring and caption.
 class PerformanceCard extends StatelessWidget {
   const PerformanceCard({
     super.key,
@@ -30,10 +30,19 @@ class PerformanceCard extends StatelessWidget {
         children: [
           ProgressRing(
             value: progress,
-            child: Text('$percent%',
-                style: AppText.h3.copyWith(color: AppColors.textHeading)),
+            size: 110,
+            strokeWidth: 11,
+            trackColor: const Color(0x2B060F27),
+            child: Text(
+              '$percent%',
+              style: AppText.h1.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textHeading,
+              ),
+            ),
           ),
-          const SizedBox(height: AppDimens.s12),
+          const SizedBox(height: AppDimens.s16),
           Text(
             '$percent% collected for the $targetName target',
             textAlign: TextAlign.center,
