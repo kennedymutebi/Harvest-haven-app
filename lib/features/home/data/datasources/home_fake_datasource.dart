@@ -2,17 +2,29 @@ import 'package:harvest_haven_mobile/features/home/data/datasources/home_remote_
 import 'package:harvest_haven_mobile/features/home/data/models/dashboard_summary_model.dart';
 import 'package:harvest_haven_mobile/features/home/data/models/home_analytics_model.dart';
 import 'package:harvest_haven_mobile/features/home/domain/entities/home_analytics.dart';
+import 'package:harvest_haven_mobile/features/targets/data/datasources/targets_fake_datasource.dart';
 
 /// DEVELOPMENT SAMPLE DATA — used only when `Env.useFakeApi == true`.
 /// Numbers mirror the official Figma Home & Analytics designs.
 class HomeFakeDataSource implements HomeRemoteDataSource {
-  HomeFakeDataSource({this.delay = const Duration(milliseconds: 600)});
+  HomeFakeDataSource({
+    this.delay = const Duration(milliseconds: 600),
+    TargetsFakeDataSource? targetsSource,
+  }) : _targetsSource = targetsSource;
+
   final Duration delay;
+  final TargetsFakeDataSource? _targetsSource;
 
   @override
   Future<DashboardSummaryModel> getDashboard() async {
     await Future<void>.delayed(delay);
-    return const DashboardSummaryModel(
+    final primary = _targetsSource?.primaryTarget;
+    final targetName =
+        _targetsSource == null ? 'school fee' : (primary?.name ?? '');
+    final targetProgress =
+        _targetsSource == null ? 0.36 : (primary?.progress ?? 0.0);
+
+    return DashboardSummaryModel(
       displayName: 'Gega',
       totalBalance: 484010,
       changePercent: 48.70,
@@ -21,8 +33,8 @@ class HomeFakeDataSource implements HomeRemoteDataSource {
       deposits: 560000,
       lastMonth: 325500,
       thisMonth: 560000,
-      targetName: 'school fee',
-      targetProgress: 0.36,
+      targetName: targetName,
+      targetProgress: targetProgress,
       receivedToday: 20000,
       withdrawnToday: 20350,
       unreadNotifications: 3,

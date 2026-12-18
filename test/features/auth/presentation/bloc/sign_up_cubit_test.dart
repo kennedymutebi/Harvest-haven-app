@@ -20,6 +20,7 @@ void main() {
       when(() => signUp(
             username: any(named: 'username'),
             userId: any(named: 'userId'),
+            code: any(named: 'code'),
             password: any(named: 'password'),
             confirmPassword: any(named: 'confirmPassword'),
             acceptedTerms: any(named: 'acceptedTerms'),
@@ -28,6 +29,7 @@ void main() {
   Future<void> submit(SignUpCubit c) => c.signUp(
         username: 'kennedy',
         userId: 'IM077',
+        code: '123456',
         password: '123456',
         confirmPassword: '123456',
         acceptedTerms: true,

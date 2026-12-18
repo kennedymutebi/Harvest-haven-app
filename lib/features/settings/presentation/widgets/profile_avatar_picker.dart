@@ -27,6 +27,9 @@ class ProfileAvatarPicker extends StatelessWidget {
     ('preset_amber', 'Warm Amber', Color(0xFFFFF0D6), Color(0xFFB36B00)),
   ];
 
+  static bool isPhotoUrl(String? id) =>
+      id != null && (id.startsWith('http://') || id.startsWith('https://'));
+
   static (Color bg, Color fg) styleFor(String? id) {
     for (final p in presets) {
       if (p.$1 == id) return (p.$3, p.$4);
@@ -45,6 +48,12 @@ class ProfileAvatarPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = styleFor(avatarId);
+    final hasRemotePhoto = isPhotoUrl(avatarId);
+
+    Widget buildFallback() => Text(
+          _initials(fullName),
+          style: AppText.display.copyWith(color: fg, fontSize: 30),
+        );
 
     return SizedBox(
       width: 112,
@@ -57,10 +66,18 @@ class ProfileAvatarPicker extends StatelessWidget {
             backgroundColor: bg,
             child: isUpdating
                 ? CircularProgressIndicator(strokeWidth: 2.5, color: fg)
-                : Text(
-                    _initials(fullName),
-                    style: AppText.display.copyWith(color: fg, fontSize: 30),
-                  ),
+                : hasRemotePhoto
+                    ? ClipOval(
+                        child: Image.network(
+                          avatarId!,
+                          key: const Key('profile_avatar_network_image'),
+                          width: 104,
+                          height: 104,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => buildFallback(),
+                        ),
+                      )
+                    : buildFallback(),
           ),
           Positioned(
             right: 2,

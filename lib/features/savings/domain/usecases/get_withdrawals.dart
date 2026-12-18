@@ -7,5 +7,6 @@ class GetWithdrawals {
   GetWithdrawals(this._repository);
   final SavingsRepository _repository;
 
-  Future<Either<Failure, SavingsLedger>> call() => _repository.getWithdrawals();
+  Future<Either<Failure, SavingsLedger>> call({DateTime? from, DateTime? to}) =>
+      _repository.getWithdrawals(from: from, to: to);
 }

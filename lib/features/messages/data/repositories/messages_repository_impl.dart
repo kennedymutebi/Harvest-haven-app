@@ -19,6 +19,12 @@ class MessagesRepositoryImpl implements MessagesRepository {
   Future<Either<Failure, ChatMessage>> sendMessage(String text) =>
       _guarded(() => _remote.sendMessage(text));
 
+  @override
+  Future<Either<Failure, Unit>> markRepliesRead() => _guarded<Unit>(() async {
+        await _remote.markRepliesRead();
+        return unit;
+      });
+
   Future<Either<Failure, T>> _guarded<T>(Future<T> Function() call) async {
     try {
       return await guardCall<T>(call);

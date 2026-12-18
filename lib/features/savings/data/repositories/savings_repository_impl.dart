@@ -12,12 +12,18 @@ class SavingsRepositoryImpl implements SavingsRepository {
   final SavingsRemoteDataSource _remote;
 
   @override
-  Future<Either<Failure, SavingsLedger>> getSavings() =>
-      _guarded(() => _remote.getSavings());
+  Future<Either<Failure, SavingsLedger>> getSavings({
+    DateTime? from,
+    DateTime? to,
+  }) =>
+      _guarded(() => _remote.getSavings(from: from, to: to));
 
   @override
-  Future<Either<Failure, SavingsLedger>> getWithdrawals() =>
-      _guarded(() => _remote.getWithdrawals());
+  Future<Either<Failure, SavingsLedger>> getWithdrawals({
+    DateTime? from,
+    DateTime? to,
+  }) =>
+      _guarded(() => _remote.getWithdrawals(from: from, to: to));
 
   Future<Either<Failure, SavingsLedger>> _guarded(
     Future<SavingsLedger> Function() call,

@@ -1,21 +1,7 @@
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/entities/savings_target.dart';
 
-/// JSON model for [SavingsTarget].
-///
-/// Expected item JSON shape once backend endpoints are defined:
-/// ```json
-/// {
-///   "id": "t-1",
-///   "name": "School Fees 2025",
-///   "saved_amount": 28000,
-///   "target_amount": 35000,
-///   "category": "education",
-///   "target_date": "2026-09-30",
-///   "is_priority": true,
-///   "is_draft": false,
-///   "status_caption": "reached"
-/// }
-/// ```
+/// JSON model for [SavingsTarget] (`/api/mobile/targets/`).
 class SavingsTargetModel extends SavingsTarget {
   const SavingsTargetModel({
     required super.id,
@@ -30,18 +16,19 @@ class SavingsTargetModel extends SavingsTarget {
   });
 
   factory SavingsTargetModel.fromJson(Map<String, dynamic> json) {
-    final rawDate = json['target_date'] as String?;
     return SavingsTargetModel(
-      id: json['id'].toString(),
-      name: json['name'] as String,
-      savedAmount: ((json['saved_amount'] as num?) ?? 0).toInt(),
-      targetAmount: (json['target_amount'] as num).toInt(),
-      category: parseCategory(json['category'] as String?),
-      targetDate:
-          rawDate != null && rawDate.isNotEmpty ? DateTime.parse(rawDate) : null,
-      isPriority: (json['is_priority'] as bool?) ?? false,
-      isDraft: (json['is_draft'] as bool?) ?? false,
-      statusCaption: json['status_caption'] as String?,
+      id: JsonParsers.parseString(json['id']),
+      name: JsonParsers.parseString(json['name']),
+      savedAmount: JsonParsers.parseInt(json['saved_amount']),
+      targetAmount: JsonParsers.parseInt(json['target_amount']),
+      category: parseCategory(JsonParsers.parseNullableString(json['category'])),
+      targetDate: JsonParsers.parseNullableDateTime(json['target_date']),
+      isPriority: JsonParsers.parseBool(json['is_priority']),
+      isDraft: JsonParsers.parseBool(json['is_draft']),
+      statusCaption: JsonParsers.parseNullableString(
+        json['status_caption'],
+        emptyAsNull: true,
+      ),
     );
   }
 
@@ -64,16 +51,7 @@ class SavingsTargetModel extends SavingsTarget {
   }
 }
 
-/// JSON model for [TargetsOverview].
-///
-/// Expected response JSON shape:
-/// ```json
-/// {
-///   "unread_notifications": 3,
-///   "targets": [ ... ],
-///   "drafts": [ ... ]
-/// }
-/// ```
+/// JSON model for [TargetsOverview] (`GET /api/mobile/targets/`).
 class TargetsOverviewModel extends TargetsOverview {
   const TargetsOverviewModel({
     required super.targets,
@@ -82,16 +60,15 @@ class TargetsOverviewModel extends TargetsOverview {
   });
 
   factory TargetsOverviewModel.fromJson(Map<String, dynamic> json) {
-    final rawTargets = (json['targets'] as List<dynamic>? ?? const []);
-    final rawDrafts = (json['drafts'] as List<dynamic>? ?? const []);
+    final rawTargets = JsonParsers.extractMapList(json, const ['targets']);
+    final rawDrafts = JsonParsers.extractMapList(json, const ['drafts']);
     return TargetsOverviewModel(
-      unreadNotifications:
-          ((json['unread_notifications'] as num?) ?? 0).toInt(),
+      unreadNotifications: JsonParsers.parseInt(json['unread_notifications']),
       targets: rawTargets
-          .map((e) => SavingsTargetModel.fromJson(e as Map<String, dynamic>))
+          .map(SavingsTargetModel.fromJson)
           .toList(growable: false),
       drafts: rawDrafts
-          .map((e) => SavingsTargetModel.fromJson(e as Map<String, dynamic>))
+          .map(SavingsTargetModel.fromJson)
           .toList(growable: false),
     );
   }

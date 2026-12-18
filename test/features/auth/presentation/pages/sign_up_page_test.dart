@@ -25,6 +25,7 @@ void main() {
       when(() => signUp(
             username: any(named: 'username'),
             userId: any(named: 'userId'),
+            code: any(named: 'code'),
             password: any(named: 'password'),
             confirmPassword: any(named: 'confirmPassword'),
             acceptedTerms: any(named: 'acceptedTerms'),
@@ -33,6 +34,7 @@ void main() {
   void verifySignUpNeverCalled() => verifyNever(() => signUp(
         username: any(named: 'username'),
         userId: any(named: 'userId'),
+        code: any(named: 'code'),
         password: any(named: 'password'),
         confirmPassword: any(named: 'confirmPassword'),
         acceptedTerms: any(named: 'acceptedTerms'),
@@ -68,13 +70,17 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> fillForm(WidgetTester tester,
-      {String confirm = '123456'}) async {
+  Future<void> fillForm(
+    WidgetTester tester, {
+    String code = '123456',
+    String confirm = '123456',
+  }) async {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'kennedy');
     await tester.enterText(fields.at(1), 'IM077');
-    await tester.enterText(fields.at(2), '123456');
-    await tester.enterText(fields.at(3), confirm);
+    await tester.enterText(fields.at(2), code);
+    await tester.enterText(fields.at(3), '123456');
+    await tester.enterText(fields.at(4), confirm);
   }
 
   Future<void> acceptTerms(WidgetTester tester) async {
@@ -84,12 +90,13 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('shows the texts and four fields', (tester) async {
+  testWidgets('shows the texts and five fields including activation code', (tester) async {
     await pumpPage(tester);
 
     expect(find.text('Welcome to us,'), findsOneWidget);
     expect(find.text('Hello there, create New account'), findsOneWidget);
-    expect(find.byType(TextFormField), findsNWidgets(4));
+    expect(find.byType(TextFormField), findsNWidgets(5));
+    expect(find.byKey(const Key('sign_up_code_field')), findsOneWidget);
   });
 
   testWidgets('shows errors and calls nothing when the form is empty',
@@ -100,6 +107,7 @@ void main() {
 
     expect(find.text('Enter the username given by admin'), findsOneWidget);
     expect(find.text('Enter the user ID given by admin'), findsOneWidget);
+    expect(find.text('Enter the activation code given by admin'), findsOneWidget);
     expect(find.text('Enter a password'), findsOneWidget);
     expect(find.text('Accept the Terms and Conditions to continue'),
         findsOneWidget);
@@ -127,7 +135,7 @@ void main() {
     verifySignUpNeverCalled();
   });
 
-  testWidgets('submits the typed values when everything is valid',
+  testWidgets('submits the typed values including activation code when valid',
       (tester) async {
     stubSignUp(() async => const Right(user));
     await pumpPage(tester);
@@ -139,6 +147,7 @@ void main() {
     verify(() => signUp(
           username: 'kennedy',
           userId: 'IM077',
+          code: '123456',
           password: '123456',
           confirmPassword: '123456',
           acceptedTerms: true,

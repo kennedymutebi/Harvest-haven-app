@@ -13,8 +13,11 @@ class TransactionsRepositoryImpl implements TransactionsRepository {
   final TransactionsRemoteDataSource _remote;
 
   @override
-  Future<Either<Failure, TransactionReport>> getTransactions() =>
-      _guarded(() => _remote.getTransactions());
+  Future<Either<Failure, TransactionReport>> getTransactions({
+    DateTime? from,
+    DateTime? to,
+  }) =>
+      _guarded(() => _remote.getTransactions(from: from, to: to));
 
   @override
   Future<Either<Failure, List<MonthSummary>>> getHistory(

@@ -162,4 +162,20 @@ void main() {
     expect(find.text('UGX 484,010'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shows clean empty state when no active savings target exists',
+      (tester) async {
+    when(() => getDashboard()).thenAnswer(
+      (_) async => Right<Failure, DashboardSummary>(
+        sampleDashboard.copyWith(targetName: '', targetProgress: 0.0),
+      ),
+    );
+    await pumpPage(tester);
+
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('No active savings target'), findsOneWidget);
+    expect(find.textContaining('collected for the'), findsNothing);
+    // Real balances stay visible and unchanged.
+    expect(find.text('UGX 484,010'), findsOneWidget);
+  });
 }

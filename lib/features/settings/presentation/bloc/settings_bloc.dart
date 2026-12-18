@@ -5,6 +5,9 @@ import 'package:harvest_haven_mobile/features/settings/domain/entities/profile.d
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/change_account_password.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/get_profile.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_avatar.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_language.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/upload_profile_photo.dart';
+import 'package:harvest_haven_mobile/features/settings/presentation/bloc/profile_avatar_cubit.dart';
 
 // ---------- events ----------
 sealed class SettingsEvent extends Equatable {
@@ -23,6 +26,19 @@ class AvatarUpdateRequested extends SettingsEvent {
 
   @override
   List<Object?> get props => [avatarId];
+}
+
+class AvatarPhotoUploadRequested extends SettingsEvent {
+  const AvatarPhotoUploadRequested({
+    required this.bytes,
+    required this.filename,
+  });
+
+  final List<int> bytes;
+  final String filename;
+
+  @override
+  List<Object?> get props => [bytes, filename];
 }
 
 class LanguageChanged extends SettingsEvent {
@@ -100,12 +116,19 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     required GetProfile getProfile,
     required UpdateAvatar updateAvatar,
     required ChangeAccountPassword changeAccountPassword,
+    UpdateLanguage? updateLanguage,
+    UploadProfilePhoto? uploadProfilePhoto,
+    ProfileAvatarCubit? profileAvatarCubit,
   })  : _getProfile = getProfile,
         _updateAvatar = updateAvatar,
         _changeAccountPassword = changeAccountPassword,
+        _updateLanguage = updateLanguage,
+        _uploadProfilePhoto = uploadProfilePhoto,
+        _profileAvatarCubit = profileAvatarCubit,
         super(const SettingsState()) {
     on<SettingsRequested>(_onSettingsRequested);
     on<AvatarUpdateRequested>(_onAvatarUpdateRequested);
+    on<AvatarPhotoUploadRequested>(_onAvatarPhotoUploadRequested);
     on<LanguageChanged>(_onLanguageChanged);
     on<AccountPasswordChangeRequested>(_onPasswordChangeRequested);
     on<PasswordChangeStatusCleared>(_onPasswordStatusCleared);
@@ -114,6 +137,9 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final GetProfile _getProfile;
   final UpdateAvatar _updateAvatar;
   final ChangeAccountPassword _changeAccountPassword;
+  final UpdateLanguage? _updateLanguage;
+  final UploadProfilePhoto? _uploadProfilePhoto;
+  final ProfileAvatarCubit? _profileAvatarCubit;
 
   Future<void> _onSettingsRequested(
     SettingsRequested event,
@@ -125,9 +151,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       (failure) => emit(
         state.copyWith(status: ViewStatus.failure, message: failure.message),
       ),
-      (profile) => emit(
-        state.copyWith(status: ViewStatus.success, profile: profile),
-      ),
+      (profile) {
+        _profileAvatarCubit?.updateFromProfile(profile);
+        emit(
+          state.copyWith(status: ViewStatus.success, profile: profile),
+        );
+      },
     );
   }
 
@@ -144,26 +173,82 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
           message: failure.message,
         ),
       ),
-      (profile) => emit(
-        state.copyWith(
-          avatarStatus: ViewStatus.success,
-          profile: profile,
-          message: 'Profile avatar updated',
-        ),
-      ),
+      (profile) {
+        _profileAvatarCubit?.updateFromProfile(profile);
+        emit(
+          state.copyWith(
+            avatarStatus: ViewStatus.success,
+            profile: profile,
+            message: 'Profile avatar updated',
+          ),
+        );
+      },
     );
   }
 
-  void _onLanguageChanged(
+  Future<void> _onAvatarPhotoUploadRequested(
+    AvatarPhotoUploadRequested event,
+    Emitter<SettingsState> emit,
+  ) async {
+    final uploader = _uploadProfilePhoto;
+    if (uploader == null) {
+      emit(
+        state.copyWith(
+          avatarStatus: ViewStatus.failure,
+          message: 'Photo upload is not configured.',
+        ),
+      );
+      return;
+    }
+    emit(state.copyWith(avatarStatus: ViewStatus.loading));
+    final result = await uploader(
+      bytes: event.bytes,
+      filename: event.filename,
+    );
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          avatarStatus: ViewStatus.failure,
+          message: failure.message,
+        ),
+      ),
+      (profile) {
+        _profileAvatarCubit?.updateFromProfile(profile);
+        emit(
+          state.copyWith(
+            avatarStatus: ViewStatus.success,
+            profile: profile,
+            message: 'Profile photo updated',
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onLanguageChanged(
     LanguageChanged event,
     Emitter<SettingsState> emit,
-  ) {
+  ) async {
     final current = state.profile;
     if (current == null) return;
-    emit(
-      state.copyWith(
-        profile: current.copyWith(language: event.language),
-        message: 'Language set to ${event.language}',
+    final useCase = _updateLanguage;
+    if (useCase == null) {
+      emit(
+        state.copyWith(
+          profile: current.copyWith(language: event.language),
+          message: 'Language set to ${event.language}',
+        ),
+      );
+      return;
+    }
+    final result = await useCase(event.language);
+    result.fold(
+      (failure) => emit(state.copyWith(message: failure.message)),
+      (profile) => emit(
+        state.copyWith(
+          profile: profile,
+          message: 'Language set to ${profile.language}',
+        ),
       ),
     );
   }

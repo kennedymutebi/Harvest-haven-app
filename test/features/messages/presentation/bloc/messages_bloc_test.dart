@@ -2,6 +2,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harvest_haven_mobile/core/error/failures.dart';
+import 'package:harvest_haven_mobile/core/realtime/realtime_event.dart';
+import 'package:harvest_haven_mobile/core/realtime/realtime_service.dart';
 import 'package:harvest_haven_mobile/core/utils/view_status.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/entities/chat_message.dart';
 import 'package:harvest_haven_mobile/features/messages/presentation/bloc/messages_bloc.dart';
@@ -94,4 +96,58 @@ void main() {
       ),
     ],
   );
+
+  test('realtime admin chat_message_created and notification_created update thread live', () async {
+    final store = MockSecureStore();
+    final realtime = RealtimeService(store: store, enabled: false);
+    final markRead = MockMarkMessagesRead();
+    when(() => markRead()).thenAnswer((_) async => const Right(unit));
+
+    final bloc = MessagesBloc(
+      getMessages: getMessages,
+      sendMessage: sendMessage,
+      markMessagesRead: markRead,
+      realtimeService: realtime,
+    );
+    when(() => getMessages()).thenAnswer((_) async => const Right(thread));
+    bloc.add(const MessagesRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    realtime.emitEvent(
+      const RealtimeEvent(
+        type: RealtimeEventType.chatMessageCreated,
+        data: {
+          'id': 'm-3',
+          'sender_role': 'admin',
+          'text': 'We received your saving!',
+          'date_label': 'Today',
+          'is_read': false,
+          'created_at': '2026-12-17T03:10:00+03:00',
+        },
+      ),
+    );
+    realtime.emitEvent(
+      const RealtimeEvent(
+        type: RealtimeEventType.notificationCreated,
+        data: {
+          'id': 'n-9',
+          'category': 'alert',
+          'title': 'New reply from Support',
+          'body': 'We received your saving!',
+          'unread_count': 4,
+        },
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(bloc.state.messages.length, 2);
+    expect(bloc.state.messages.last.id, 'm-3');
+    expect(bloc.state.messages.last.text, 'We received your saving!');
+    expect(bloc.state.messages.last.isFromMe, isFalse);
+    expect(bloc.state.thread?.unreadNotifications, 4);
+    verify(() => markRead()).called(1);
+
+    await bloc.close();
+    await realtime.dispose();
+  });
 }

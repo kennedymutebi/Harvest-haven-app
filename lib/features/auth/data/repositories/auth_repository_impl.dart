@@ -1,7 +1,10 @@
 import 'package:dartz/dartz.dart';
-import 'package:harvest_haven_mobile/core/error/exceptions.dart';
 import 'package:harvest_haven_mobile/core/error/failures.dart';
+import 'package:harvest_haven_mobile/core/error/guard.dart';
+import 'package:harvest_haven_mobile/core/realtime/realtime_service.dart';
 import 'package:harvest_haven_mobile/core/storage/secure_storage.dart';
+import 'package:harvest_haven_mobile/features/notifications/presentation/bloc/unread_count_cubit.dart';
+import 'package:harvest_haven_mobile/features/settings/presentation/bloc/profile_avatar_cubit.dart';
 import 'package:harvest_haven_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/entities/user.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/repositories/auth_repository.dart';
@@ -10,21 +13,37 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
     required AuthRemoteDataSource remote,
     required SecureStore store,
+    RealtimeService? realtimeService,
+    UnreadCountCubit? unreadCountCubit,
+    ProfileAvatarCubit? profileAvatarCubit,
   })  : _remote = remote,
-        _store = store;
+        _store = store,
+        _realtimeService = realtimeService,
+        _unreadCountCubit = unreadCountCubit,
+        _profileAvatarCubit = profileAvatarCubit;
 
   final AuthRemoteDataSource _remote;
   final SecureStore _store;
+  final RealtimeService? _realtimeService;
+  final UnreadCountCubit? _unreadCountCubit;
+  final ProfileAvatarCubit? _profileAvatarCubit;
 
   @override
   Future<Either<Failure, User>> signIn({
     required String username,
     required String password,
   }) =>
-      _guard<User>(() async {
+      guardCall<User>(() async {
         final model =
             await _remote.signIn(username: username, password: password);
         await _store.saveToken(model.token);
+        final refresh = model.refreshToken;
+        if (refresh != null && refresh.isNotEmpty) {
+          await _store.saveRefreshToken(refresh);
+        }
+        await _realtimeService?.start();
+        await _unreadCountCubit?.refresh();
+        await _profileAvatarCubit?.refresh();
         return model;
       });
 
@@ -32,12 +51,24 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<Failure, User>> signUp({
     required String username,
     required String userId,
+    required String code,
     required String password,
   }) =>
-      _guard<User>(() async {
+      guardCall<User>(() async {
         final model = await _remote.signUp(
-            username: username, userId: userId, password: password);
+          username: username,
+          userId: userId,
+          code: code,
+          password: password,
+        );
         await _store.saveToken(model.token);
+        final refresh = model.refreshToken;
+        if (refresh != null && refresh.isNotEmpty) {
+          await _store.saveRefreshToken(refresh);
+        }
+        await _realtimeService?.start();
+        await _unreadCountCubit?.refresh();
+        await _profileAvatarCubit?.refresh();
         return model;
       });
 
@@ -46,7 +77,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String userId,
     required String email,
   }) =>
-      _guard<Unit>(() async {
+      guardCall<Unit>(() async {
         await _remote.requestResetCode(userId: userId, email: email);
         return unit;
       });
@@ -56,30 +87,36 @@ class AuthRepositoryImpl implements AuthRepository {
     required String userId,
     required String code,
   }) =>
-      _guard<String>(
-          () => _remote.verifyResetCode(userId: userId, code: code));
+      guardCall<String>(
+        () => _remote.verifyResetCode(userId: userId, code: code),
+      );
 
   @override
   Future<Either<Failure, Unit>> changePassword({
     required String resetToken,
     required String newPassword,
   }) =>
-      _guard<Unit>(() async {
+      guardCall<Unit>(() async {
         await _remote.changePassword(
-            resetToken: resetToken, newPassword: newPassword);
+          resetToken: resetToken,
+          newPassword: newPassword,
+        );
         return unit;
       });
 
-  /// Turns exceptions from the data layer into Failures.
-  Future<Either<Failure, T>> _guard<T>(Future<T> Function() call) async {
+  @override
+  Future<Either<Failure, Unit>> logout() async {
+    final refresh = await _store.readRefreshToken();
     try {
-      return Right(await call());
-    } on UnauthorizedException catch (e) {
-      return Left(UnauthorizedFailure(e.message));
-    } on NetworkException catch (e) {
-      return Left(NetworkFailure(e.message));
-    } on ServerException catch (e) {
-      return Left(ServerFailure(e.message));
+      await _remote.logout(refreshToken: refresh);
+    } catch (_) {
+      // Always clear local credentials even if the network logout call fails.
+    } finally {
+      await _realtimeService?.stop();
+      _unreadCountCubit?.reset();
+      _profileAvatarCubit?.reset();
+      await _store.clear();
     }
+    return const Right(unit);
   }
 }

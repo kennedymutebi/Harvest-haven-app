@@ -5,6 +5,7 @@ import 'package:harvest_haven_mobile/core/di/injection.dart';
 import 'package:harvest_haven_mobile/core/theme/app_dimens.dart';
 import 'package:harvest_haven_mobile/core/widgets/empty_view.dart';
 import 'package:harvest_haven_mobile/core/widgets/page_header.dart';
+import 'package:harvest_haven_mobile/features/auth/domain/usecases/logout.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/bloc/forgot_password_cubit.dart';
 import 'package:harvest_haven_mobile/features/auth/presentation/bloc/sign_up_cubit.dart';
@@ -30,6 +31,7 @@ import 'package:harvest_haven_mobile/features/savings/presentation/pages/withdra
 import 'package:harvest_haven_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/pages/change_account_password_page.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/pages/settings_page.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/entities/savings_target.dart';
 import 'package:harvest_haven_mobile/features/targets/presentation/bloc/targets_bloc.dart';
 import 'package:harvest_haven_mobile/features/targets/presentation/pages/new_target_page.dart';
 import 'package:harvest_haven_mobile/features/targets/presentation/pages/target_created_page.dart';
@@ -66,6 +68,7 @@ class AppRoutes {
   // Branch 1: Targets
   static const targets = '/targets';
   static const newTarget = '/targets/new';
+  static const editTarget = '/targets/edit';
   static const targetCreated = '/targets/created';
 
   // Branch 2: Messages
@@ -245,7 +248,6 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.onboarding}) {
                         ..add(const TransactionsRequested()),
                       child: TransactionReportPage(
                         onBack: () => context.pop(),
-                        onViewHistory: () => context.push(AppRoutes.history),
                         onBellTap: () => context.push(AppRoutes.notifications),
                         onAvatarTap: () => context.go(AppRoutes.settings),
                       ),
@@ -278,7 +280,11 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.onboarding}) {
                             case NotificationCategory.account:
                               context.go(AppRoutes.settings);
                             case NotificationCategory.alert:
-                              break;
+                              if (notification.title
+                                  .toLowerCase()
+                                  .contains('reply')) {
+                                context.go(AppRoutes.messages);
+                              }
                           }
                         },
                       ),
@@ -305,6 +311,10 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.onboarding}) {
                     path: AppRoutes.targets,
                     builder: (context, state) => TargetsPage(
                       onNewTarget: () => context.push(AppRoutes.newTarget),
+                      onEditTarget: (target) => context.push(
+                        AppRoutes.editTarget,
+                        extra: target,
+                      ),
                       onBellTap: () => context.push(AppRoutes.notifications),
                       onAvatarTap: () => context.go(AppRoutes.settings),
                     ),
@@ -317,6 +327,18 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.onboarding}) {
                             AppRoutes.targetCreated,
                             extra: name,
                           ),
+                          onBellTap: () =>
+                              context.push(AppRoutes.notifications),
+                          onAvatarTap: () => context.go(AppRoutes.settings),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) => NewTargetPage(
+                          existingTarget: state.extra as SavingsTarget?,
+                          onClose: () => context.pop(),
+                          onCreated: (_) => context.pop(),
+                          onUpdated: () => context.pop(),
                           onBellTap: () =>
                               context.push(AppRoutes.notifications),
                           onAvatarTap: () => context.go(AppRoutes.settings),
@@ -373,6 +395,14 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.onboarding}) {
                       onBack: () => context.go(AppRoutes.home),
                       onChangePassword: () =>
                           context.push(AppRoutes.changeAccountPassword),
+                      onSignOut: () async {
+                        if (sl.isRegistered<Logout>()) {
+                          await sl<Logout>()();
+                        }
+                        if (context.mounted) {
+                          context.go(AppRoutes.signIn);
+                        }
+                      },
                     ),
                     routes: [
                       GoRoute(

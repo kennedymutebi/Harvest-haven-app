@@ -65,7 +65,7 @@ class _ChatPageState extends State<ChatPage> {
                 content: Text(state.message ?? 'Could not send message'),
               ),
             );
-          } else if (state.sendStatus == ViewStatus.success) {
+          } else if (state.messages.isNotEmpty) {
             _scrollToBottom();
           }
         },
@@ -118,25 +118,44 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     if (thread.messages.isEmpty) {
-      return const EmptyView(
-        icon: Icons.chat_bubble_outline_rounded,
-        message: 'No messages yet. Send us a message below.',
+      return RefreshIndicator(
+        onRefresh: () async {
+          bloc.add(const MessagesRequested());
+          await bloc.stream.firstWhere((s) => s.status != ViewStatus.loading);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 120),
+            EmptyView(
+              icon: Icons.chat_bubble_outline_rounded,
+              message: 'No messages yet. Send us a message below.',
+            ),
+          ],
+        ),
       );
     }
 
     final items = _buildTimelineItems(thread.messages);
-    return ListView.separated(
-      controller: _scrollController,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(
-        AppDimens.s24,
-        AppDimens.s8,
-        AppDimens.s24,
-        AppDimens.s16,
+    return RefreshIndicator(
+      onRefresh: () async {
+        bloc.add(const MessagesRequested());
+        await bloc.stream.firstWhere((s) => s.status != ViewStatus.loading);
+      },
+      child: ListView.separated(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(
+          AppDimens.s24,
+          AppDimens.s8,
+          AppDimens.s24,
+          AppDimens.s16,
+        ),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: AppDimens.s16),
+        itemBuilder: (_, index) => items[index],
       ),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppDimens.s16),
-      itemBuilder: (_, index) => items[index],
     );
   }
 
@@ -146,8 +165,8 @@ class _ChatPageState extends State<ChatPage> {
 
     for (var i = 0; i < messages.length; i++) {
       final msg = messages[i];
-      final showHeader =
-          lastDate != msg.dateLabel || (i > 0 && !msg.isFromMe && messages[i - 1].isFromMe);
+      final showHeader = lastDate != msg.dateLabel ||
+          (i > 0 && !msg.isFromMe && messages[i - 1].isFromMe);
       if (showHeader) {
         widgets.add(
           Center(

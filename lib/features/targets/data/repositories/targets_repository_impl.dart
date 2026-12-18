@@ -22,6 +22,20 @@ class TargetsRepositoryImpl implements TargetsRepository {
       _guarded(() => _remote.createTarget(params));
 
   @override
+  Future<Either<Failure, SavingsTarget>> updateTarget(
+    String targetId,
+    TargetDraftParams params,
+  ) =>
+      _guarded(() => _remote.updateTarget(targetId, params));
+
+  @override
+  Future<Either<Failure, Unit>> deleteTarget(String targetId) =>
+      _guarded(() async {
+        await _remote.deleteTarget(targetId);
+        return unit;
+      });
+
+  @override
   Future<Either<Failure, SavingsTarget>> saveDraft(TargetDraftParams params) =>
       _guarded(() => _remote.saveDraft(params));
 

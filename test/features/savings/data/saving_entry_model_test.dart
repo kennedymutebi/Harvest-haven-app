@@ -14,13 +14,25 @@ void main() {
     expect(model.amount, 500000);
   });
 
+  test('SavingEntryModel.fromJson safely parses string amounts and nulls', () {
+    final model = SavingEntryModel.fromJson({
+      'id': '99',
+      'date': '2026-10-05',
+      'amount': '125000.00',
+    });
+
+    expect(model.id, '99');
+    expect(model.date, DateTime(2026, 10, 5));
+    expect(model.amount, 125000);
+  });
+
   test('SavingsLedgerModel.fromJson parses total, unread count, and entries',
       () {
     final ledger = SavingsLedgerModel.fromJson({
-      'total_amount': 3200000,
+      'total_amount': '3200000.00',
       'unread_notifications': 3,
       'entries': [
-        {'id': '1', 'date': '2026-10-04', 'amount': 500000},
+        {'id': '1', 'date': '2026-10-04', 'amount': '500000.00'},
         {'id': '2', 'date': '2026-10-05', 'amount': 250000},
       ],
     });

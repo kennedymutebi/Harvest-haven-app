@@ -20,6 +20,19 @@ class SettingsRepositoryImpl implements SettingsRepository {
       _guarded(() => _remote.updateAvatar(avatarId));
 
   @override
+  Future<Either<Failure, Profile>> uploadProfilePhoto({
+    required List<int> bytes,
+    required String filename,
+  }) =>
+      _guarded(
+        () => _remote.uploadProfilePhoto(bytes: bytes, filename: filename),
+      );
+
+  @override
+  Future<Either<Failure, Profile>> updateLanguage(String language) =>
+      _guarded(() => _remote.updateLanguage(language));
+
+  @override
   Future<Either<Failure, Unit>> changePassword({
     required String currentPassword,
     required String newPassword,

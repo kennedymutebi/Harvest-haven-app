@@ -1,16 +1,7 @@
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/entities/profile.dart';
 
-/// JSON model for [Profile].
-///
-/// Expected JSON shape once the Django REST API profile endpoint is defined:
-/// ```json
-/// {
-///   "customer_id": "AMT0989",
-///   "full_name": "Mutebi Kennedy",
-///   "avatar_url": null,
-///   "language": "English"
-/// }
-/// ```
+/// JSON model for [Profile] (`GET` / `PATCH /api/mobile/profile/`).
 class ProfileModel extends Profile {
   const ProfileModel({
     required super.customerId,
@@ -20,11 +11,21 @@ class ProfileModel extends Profile {
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
+    final avatarUrl = JsonParsers.parseNullableString(
+      json['avatar_url'],
+      emptyAsNull: true,
+    );
+    final avatarId = JsonParsers.parseNullableString(
+      json['avatar_id'],
+      emptyAsNull: true,
+    );
     return ProfileModel(
-      customerId: json['customer_id'].toString(),
-      fullName: json['full_name'] as String,
-      avatarId: (json['avatar_url'] ?? json['avatar_id']) as String?,
-      language: (json['language'] as String?) ?? 'English',
+      customerId: JsonParsers.parseString(json['customer_id']),
+      fullName: JsonParsers.parseString(json['full_name']),
+      avatarId: avatarUrl ?? avatarId,
+      language:
+          JsonParsers.parseNullableString(json['language'], emptyAsNull: true) ??
+              'English',
     );
   }
 }

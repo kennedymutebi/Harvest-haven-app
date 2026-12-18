@@ -1,9 +1,10 @@
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/savings/domain/entities/saving_entry.dart';
 
 /// JSON model for a single [SavingEntry].
 ///
-/// Expected item JSON shape once backend endpoints are defined:
-/// `{ "id": "1", "date": "2026-10-04", "amount": 500000 }`
+/// Backend contract item shape:
+/// `{ "id": "1", "date": "2026-10-04", "amount": 500000 }` (or `"500000.00"`).
 class SavingEntryModel extends SavingEntry {
   const SavingEntryModel({
     required super.id,
@@ -13,25 +14,14 @@ class SavingEntryModel extends SavingEntry {
 
   factory SavingEntryModel.fromJson(Map<String, dynamic> json) {
     return SavingEntryModel(
-      id: json['id'].toString(),
-      date: DateTime.parse(json['date'] as String),
-      amount: (json['amount'] as num).toInt(),
+      id: JsonParsers.parseString(json['id']),
+      date: JsonParsers.parseDateTime(json['date']),
+      amount: JsonParsers.parseInt(json['amount']),
     );
   }
 }
 
-/// JSON model for [SavingsLedger].
-///
-/// Expected response JSON shape once backend endpoints are defined:
-/// ```json
-/// {
-///   "total_amount": 3200000,
-///   "unread_notifications": 3,
-///   "entries": [
-///     { "id": "1", "date": "2026-10-04", "amount": 500000 }
-///   ]
-/// }
-/// ```
+/// JSON model for [SavingsLedger] (`GET /api/mobile/savings/` and `/withdrawals/`).
 class SavingsLedgerModel extends SavingsLedger {
   const SavingsLedgerModel({
     required super.totalAmount,
@@ -40,13 +30,12 @@ class SavingsLedgerModel extends SavingsLedger {
   });
 
   factory SavingsLedgerModel.fromJson(Map<String, dynamic> json) {
-    final rawEntries = (json['entries'] as List<dynamic>? ?? const []);
+    final rawEntries = JsonParsers.extractMapList(json, const ['entries', 'results']);
     return SavingsLedgerModel(
-      totalAmount: (json['total_amount'] as num).toInt(),
-      unreadNotifications:
-          ((json['unread_notifications'] as num?) ?? 0).toInt(),
+      totalAmount: JsonParsers.parseInt(json['total_amount']),
+      unreadNotifications: JsonParsers.parseInt(json['unread_notifications']),
       entries: rawEntries
-          .map((e) => SavingEntryModel.fromJson(e as Map<String, dynamic>))
+          .map(SavingEntryModel.fromJson)
           .toList(growable: false),
     );
   }

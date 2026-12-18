@@ -10,6 +10,7 @@ class TransactionEntry extends Equatable {
     required this.title,
     required this.amount,
     required this.dateGroup,
+    this.date,
     this.subtitle,
   });
 
@@ -18,10 +19,11 @@ class TransactionEntry extends Equatable {
   final String title; // e.g. "Withdraw", "Deposit"
   final int amount; // whole UGX amount
   final String dateGroup; // e.g. "Today", "Yesterday"
+  final DateTime? date; // calendar date of transaction
   final String? subtitle; // e.g. "Successfully"
 
   @override
-  List<Object?> get props => [id, type, title, amount, dateGroup, subtitle];
+  List<Object?> get props => [id, type, title, amount, dateGroup, date, subtitle];
 }
 
 /// Complete payload for the Transaction Report screen.

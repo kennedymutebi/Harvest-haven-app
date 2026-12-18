@@ -7,6 +7,9 @@ class GetTransactions {
   GetTransactions(this._repository);
   final TransactionsRepository _repository;
 
-  Future<Either<Failure, TransactionReport>> call() =>
-      _repository.getTransactions();
+  Future<Either<Failure, TransactionReport>> call({
+    DateTime? from,
+    DateTime? to,
+  }) =>
+      _repository.getTransactions(from: from, to: to);
 }

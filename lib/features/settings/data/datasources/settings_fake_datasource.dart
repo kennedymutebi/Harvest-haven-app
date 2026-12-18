@@ -2,10 +2,6 @@ import 'package:harvest_haven_mobile/features/settings/data/datasources/settings
 import 'package:harvest_haven_mobile/features/settings/data/models/profile_model.dart';
 
 /// DEVELOPMENT SAMPLE DATA — used only when `Env.useFakeApi == true`.
-/// Profile values mirror Figma `Setting #1.png`.
-///
-/// NOTE: Password change and avatar updates here are local development
-/// simulations only and are NOT connected to the live Django backend.
 class SettingsFakeDataSource implements SettingsRemoteDataSource {
   SettingsFakeDataSource({this.delay = const Duration(milliseconds: 400)});
   final Duration delay;
@@ -31,6 +27,33 @@ class SettingsFakeDataSource implements SettingsRemoteDataSource {
       fullName: _profile.fullName,
       avatarId: avatarId,
       language: _profile.language,
+    );
+    return _profile;
+  }
+
+  @override
+  Future<ProfileModel> uploadProfilePhoto({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    await Future<void>.delayed(delay);
+    _profile = ProfileModel(
+      customerId: _profile.customerId,
+      fullName: _profile.fullName,
+      avatarId: 'https://example.invalid/media/profile_pictures/$filename',
+      language: _profile.language,
+    );
+    return _profile;
+  }
+
+  @override
+  Future<ProfileModel> updateLanguage(String language) async {
+    await Future<void>.delayed(delay);
+    _profile = ProfileModel(
+      customerId: _profile.customerId,
+      fullName: _profile.fullName,
+      avatarId: _profile.avatarId,
+      language: language,
     );
     return _profile;
   }

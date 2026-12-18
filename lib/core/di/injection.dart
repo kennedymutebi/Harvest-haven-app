@@ -1,13 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 import 'package:harvest_haven_mobile/core/config/env.dart';
+import 'package:harvest_haven_mobile/core/network/auth_session_events.dart';
 import 'package:harvest_haven_mobile/core/network/dio_client.dart';
+import 'package:harvest_haven_mobile/core/realtime/realtime_service.dart';
 import 'package:harvest_haven_mobile/core/storage/secure_storage.dart';
 import 'package:harvest_haven_mobile/features/auth/data/datasources/auth_fake_datasource.dart';
 import 'package:harvest_haven_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/usecases/change_password.dart';
+import 'package:harvest_haven_mobile/features/auth/domain/usecases/logout.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/usecases/request_reset_code.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/usecases/sign_in.dart';
 import 'package:harvest_haven_mobile/features/auth/domain/usecases/sign_up.dart';
@@ -28,6 +31,7 @@ import 'package:harvest_haven_mobile/features/messages/data/datasources/messages
 import 'package:harvest_haven_mobile/features/messages/data/repositories/messages_repository_impl.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/repositories/messages_repository.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/usecases/get_messages.dart';
+import 'package:harvest_haven_mobile/features/messages/domain/usecases/mark_messages_read.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/usecases/send_message.dart';
 import 'package:harvest_haven_mobile/features/messages/presentation/bloc/messages_bloc.dart';
 import 'package:harvest_haven_mobile/features/notifications/data/datasources/notifications_fake_datasource.dart';
@@ -35,7 +39,11 @@ import 'package:harvest_haven_mobile/features/notifications/data/datasources/not
 import 'package:harvest_haven_mobile/features/notifications/data/repositories/notifications_repository_impl.dart';
 import 'package:harvest_haven_mobile/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:harvest_haven_mobile/features/notifications/domain/usecases/get_notifications.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/get_unread_notification_count.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/mark_notification_read.dart';
 import 'package:harvest_haven_mobile/features/notifications/presentation/bloc/notifications_bloc.dart';
+import 'package:harvest_haven_mobile/features/notifications/presentation/bloc/unread_count_cubit.dart';
 import 'package:harvest_haven_mobile/features/savings/data/datasources/savings_fake_datasource.dart';
 import 'package:harvest_haven_mobile/features/savings/data/datasources/savings_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/savings/data/repositories/savings_repository_impl.dart';
@@ -50,14 +58,19 @@ import 'package:harvest_haven_mobile/features/settings/domain/repositories/setti
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/change_account_password.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/get_profile.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_avatar.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_language.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/upload_profile_photo.dart';
+import 'package:harvest_haven_mobile/features/settings/presentation/bloc/profile_avatar_cubit.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:harvest_haven_mobile/features/targets/data/datasources/targets_fake_datasource.dart';
 import 'package:harvest_haven_mobile/features/targets/data/datasources/targets_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/targets/data/repositories/targets_repository_impl.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/repositories/targets_repository.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/create_target.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/delete_target.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/get_targets.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/save_target_draft.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/update_target.dart';
 import 'package:harvest_haven_mobile/features/targets/presentation/bloc/targets_bloc.dart';
 import 'package:harvest_haven_mobile/features/transactions/data/datasources/transactions_fake_datasource.dart';
 import 'package:harvest_haven_mobile/features/transactions/data/datasources/transactions_remote_datasource.dart';
@@ -72,7 +85,20 @@ final sl = GetIt.instance;
 Future<void> configureDependencies() async {
   // core
   sl.registerLazySingleton<SecureStore>(() => SecureStore());
-  sl.registerLazySingleton<Dio>(() => buildDio(sl<SecureStore>()));
+  sl.registerLazySingleton<AuthSessionEvents>(() => AuthSessionEvents());
+  sl.registerLazySingleton<Dio>(
+    () => buildDio(
+      sl<SecureStore>(),
+      sessionEvents: sl<AuthSessionEvents>(),
+    ),
+  );
+  sl.registerLazySingleton<RealtimeService>(
+    () => RealtimeService(
+      store: sl<SecureStore>(),
+      dio: sl<Dio>(),
+      sessionEvents: sl<AuthSessionEvents>(),
+    ),
+  );
 
   // ---------- auth ----------
   sl.registerLazySingleton<AuthRemoteDataSource>(
@@ -84,6 +110,9 @@ Future<void> configureDependencies() async {
     () => AuthRepositoryImpl(
       remote: sl<AuthRemoteDataSource>(),
       store: sl<SecureStore>(),
+      realtimeService: sl<RealtimeService>(),
+      unreadCountCubit: sl<UnreadCountCubit>(),
+      profileAvatarCubit: sl<ProfileAvatarCubit>(),
     ),
   );
   sl.registerLazySingleton<SignIn>(() => SignIn(sl<AuthRepository>()));
@@ -94,6 +123,7 @@ Future<void> configureDependencies() async {
       () => VerifyResetCode(sl<AuthRepository>()));
   sl.registerLazySingleton<ChangePassword>(
       () => ChangePassword(sl<AuthRepository>()));
+  sl.registerLazySingleton<Logout>(() => Logout(sl<AuthRepository>()));
   sl.registerFactory<AuthBloc>(() => AuthBloc(signIn: sl<SignIn>()));
   sl.registerFactory<SignUpCubit>(() => SignUpCubit(signUp: sl<SignUp>()));
   sl.registerFactory<ForgotPasswordCubit>(
@@ -107,7 +137,10 @@ Future<void> configureDependencies() async {
   // ---------- home ----------
   sl.registerLazySingleton<HomeRemoteDataSource>(
     () => Env.useFakeApi
-        ? HomeFakeDataSource()
+        ? HomeFakeDataSource(
+            targetsSource:
+                sl<TargetsRemoteDataSource>() as TargetsFakeDataSource,
+          )
         : HomeRemoteDataSourceImpl(sl<Dio>()),
   );
   sl.registerLazySingleton<HomeRepository>(
@@ -118,9 +151,17 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<GetHomeAnalytics>(
       () => GetHomeAnalytics(sl<HomeRepository>()));
   sl.registerFactory<HomeCubit>(
-      () => HomeCubit(getDashboard: sl<GetDashboard>()));
+    () => HomeCubit(
+      getDashboard: sl<GetDashboard>(),
+      realtimeService: sl<RealtimeService>(),
+    ),
+  );
   sl.registerFactory<AnalyticsCubit>(
-      () => AnalyticsCubit(getHomeAnalytics: sl<GetHomeAnalytics>()));
+    () => AnalyticsCubit(
+      getHomeAnalytics: sl<GetHomeAnalytics>(),
+      realtimeService: sl<RealtimeService>(),
+    ),
+  );
 
   // ---------- savings ----------
   sl.registerLazySingleton<SavingsRemoteDataSource>(
@@ -139,6 +180,7 @@ Future<void> configureDependencies() async {
     () => SavingsBloc(
       getSavings: sl<GetSavings>(),
       getWithdrawals: sl<GetWithdrawals>(),
+      realtimeService: sl<RealtimeService>(),
     ),
   );
 
@@ -163,6 +205,7 @@ Future<void> configureDependencies() async {
     () => TransactionsBloc(
       getTransactions: sl<GetTransactions>(),
       getHistory: sl<GetHistory>(),
+      realtimeService: sl<RealtimeService>(),
     ),
   );
 
@@ -181,6 +224,12 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<CreateTarget>(
     () => CreateTarget(sl<TargetsRepository>()),
   );
+  sl.registerLazySingleton<UpdateTarget>(
+    () => UpdateTarget(sl<TargetsRepository>()),
+  );
+  sl.registerLazySingleton<DeleteTarget>(
+    () => DeleteTarget(sl<TargetsRepository>()),
+  );
   sl.registerLazySingleton<SaveTargetDraft>(
     () => SaveTargetDraft(sl<TargetsRepository>()),
   );
@@ -188,7 +237,10 @@ Future<void> configureDependencies() async {
     () => TargetsBloc(
       getTargets: sl<GetTargets>(),
       createTarget: sl<CreateTarget>(),
+      updateTarget: sl<UpdateTarget>(),
+      deleteTarget: sl<DeleteTarget>(),
       saveTargetDraft: sl<SaveTargetDraft>(),
+      realtimeService: sl<RealtimeService>(),
     ),
   );
 
@@ -207,10 +259,15 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<SendMessage>(
     () => SendMessage(sl<MessagesRepository>()),
   );
+  sl.registerLazySingleton<MarkMessagesRead>(
+    () => MarkMessagesRead(sl<MessagesRepository>()),
+  );
   sl.registerFactory<MessagesBloc>(
     () => MessagesBloc(
       getMessages: sl<GetMessages>(),
       sendMessage: sl<SendMessage>(),
+      markMessagesRead: sl<MarkMessagesRead>(),
+      realtimeService: sl<RealtimeService>(),
     ),
   );
 
@@ -228,8 +285,29 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<GetNotifications>(
     () => GetNotifications(sl<NotificationsRepository>()),
   );
+  sl.registerLazySingleton<GetUnreadNotificationCount>(
+    () => GetUnreadNotificationCount(sl<NotificationsRepository>()),
+  );
+  sl.registerLazySingleton<MarkNotificationRead>(
+    () => MarkNotificationRead(sl<NotificationsRepository>()),
+  );
+  sl.registerLazySingleton<MarkAllNotificationsRead>(
+    () => MarkAllNotificationsRead(sl<NotificationsRepository>()),
+  );
+  sl.registerLazySingleton<UnreadCountCubit>(
+    () => UnreadCountCubit(
+      getUnreadCount: sl<GetUnreadNotificationCount>(),
+      realtimeService: sl<RealtimeService>(),
+    ),
+  );
   sl.registerFactory<NotificationsBloc>(
-    () => NotificationsBloc(getNotifications: sl<GetNotifications>()),
+    () => NotificationsBloc(
+      getNotifications: sl<GetNotifications>(),
+      markNotificationRead: sl<MarkNotificationRead>(),
+      markAllNotificationsRead: sl<MarkAllNotificationsRead>(),
+      unreadCountCubit: sl<UnreadCountCubit>(),
+      realtimeService: sl<RealtimeService>(),
+    ),
   );
 
   // ---------- settings ----------
@@ -247,14 +325,26 @@ Future<void> configureDependencies() async {
   sl.registerLazySingleton<UpdateAvatar>(
     () => UpdateAvatar(sl<SettingsRepository>()),
   );
+  sl.registerLazySingleton<UploadProfilePhoto>(
+    () => UploadProfilePhoto(sl<SettingsRepository>()),
+  );
+  sl.registerLazySingleton<UpdateLanguage>(
+    () => UpdateLanguage(sl<SettingsRepository>()),
+  );
   sl.registerLazySingleton<ChangeAccountPassword>(
     () => ChangeAccountPassword(sl<SettingsRepository>()),
+  );
+  sl.registerLazySingleton<ProfileAvatarCubit>(
+    () => ProfileAvatarCubit(getProfile: sl<GetProfile>()),
   );
   sl.registerFactory<SettingsBloc>(
     () => SettingsBloc(
       getProfile: sl<GetProfile>(),
       updateAvatar: sl<UpdateAvatar>(),
+      uploadProfilePhoto: sl<UploadProfilePhoto>(),
+      updateLanguage: sl<UpdateLanguage>(),
       changeAccountPassword: sl<ChangeAccountPassword>(),
+      profileAvatarCubit: sl<ProfileAvatarCubit>(),
     ),
   );
 }

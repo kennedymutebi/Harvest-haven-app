@@ -1,4 +1,4 @@
-package com.example.harvest_haven_mobile
+package ug.co.twezimbe.app
 
 import io.flutter.embedding.android.FlutterActivity
 

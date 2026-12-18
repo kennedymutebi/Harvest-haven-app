@@ -1,48 +1,81 @@
 import 'package:dio/dio.dart';
+import 'package:harvest_haven_mobile/core/network/api_call.dart';
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/settings/data/models/profile_model.dart';
 
 abstract class SettingsRemoteDataSource {
   Future<ProfileModel> getProfile();
   Future<ProfileModel> updateAvatar(String avatarId);
+  Future<ProfileModel> uploadProfilePhoto({
+    required List<int> bytes,
+    required String filename,
+  });
+  Future<ProfileModel> updateLanguage(String language);
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
   });
 }
 
-/// Real API datasource placeholder for Settings & Profile.
-///
-/// PENDING BACKEND ENDPOINTS: Do not invent Django URLs. Once backend
-/// contracts are confirmed, wrap `_dio.get` / `_dio.patch` / `_dio.post` with
-/// `apiCall` and parse responses via `ProfileModel.fromJson`.
+/// Real Django REST API calls for Profile & Settings under `/api/mobile`.
 class SettingsRemoteDataSourceImpl implements SettingsRemoteDataSource {
   SettingsRemoteDataSourceImpl(this._dio);
 
-  // Retained so switching to real Dio requests is a direct drop-in change.
-  // ignore: unused_field
   final Dio _dio;
 
   @override
-  Future<ProfileModel> getProfile() {
-    throw UnimplementedError(
-      'Profile API endpoint is not yet configured.',
-    );
-  }
+  Future<ProfileModel> getProfile() => apiCall(() async {
+        final res = await _dio.get<dynamic>('/profile/');
+        return ProfileModel.fromJson(JsonParsers.asMap(res.data));
+      });
 
   @override
-  Future<ProfileModel> updateAvatar(String avatarId) {
-    throw UnimplementedError(
-      'Update avatar API endpoint is not yet configured.',
-    );
-  }
+  Future<ProfileModel> updateAvatar(String avatarId) => apiCall(() async {
+        final res = await _dio.patch<dynamic>(
+          '/profile/',
+          data: {'avatar_id': avatarId},
+        );
+        return ProfileModel.fromJson(JsonParsers.asMap(res.data));
+      });
+
+  @override
+  Future<ProfileModel> uploadProfilePhoto({
+    required List<int> bytes,
+    required String filename,
+  }) =>
+      apiCall(() async {
+        final formData = FormData.fromMap({
+          'photo': MultipartFile.fromBytes(bytes, filename: filename),
+        });
+        final res = await _dio.post<dynamic>(
+          '/profile/photo/',
+          data: formData,
+        );
+        return ProfileModel.fromJson(JsonParsers.asMap(res.data));
+      });
+
+  @override
+  Future<ProfileModel> updateLanguage(String language) => apiCall(() async {
+        final res = await _dio.patch<dynamic>(
+          '/profile/',
+          data: {'language': language},
+        );
+        return ProfileModel.fromJson(JsonParsers.asMap(res.data));
+      });
 
   @override
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
-  }) {
-    throw UnimplementedError(
-      'In-app change password API endpoint is not yet configured.',
-    );
-  }
+  }) =>
+      apiCall(() async {
+        await _dio.post<dynamic>(
+          '/auth/change-password/',
+          data: {
+            'current_password': currentPassword,
+            'new_password': newPassword,
+            'confirm_password': newPassword,
+          },
+        );
+      });
 }

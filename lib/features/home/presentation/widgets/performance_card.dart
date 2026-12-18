@@ -17,7 +17,10 @@ class PerformanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percent = (progress * 100).round();
+    final trimmedName = targetName.trim();
+    final hasTarget = trimmedName.isNotEmpty;
+    final effectiveProgress = hasTarget ? progress.clamp(0.0, 1.0) : 0.0;
+    final percent = (effectiveProgress * 100).round();
 
     return Container(
       padding: const EdgeInsets.all(AppDimens.cardPadding),
@@ -29,7 +32,7 @@ class PerformanceCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           ProgressRing(
-            value: progress,
+            value: effectiveProgress,
             size: 110,
             strokeWidth: 11,
             trackColor: const Color(0x2B060F27),
@@ -44,7 +47,9 @@ class PerformanceCard extends StatelessWidget {
           ),
           const SizedBox(height: AppDimens.s16),
           Text(
-            '$percent% collected for the $targetName target',
+            hasTarget
+                ? '$percent% collected for the $trimmedName target'
+                : 'No active savings target',
             textAlign: TextAlign.center,
             style: AppText.paragraphSmallBold
                 .copyWith(color: AppColors.textHeading),

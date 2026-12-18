@@ -16,10 +16,14 @@ import 'package:harvest_haven_mobile/features/home/domain/usecases/get_home_anal
 import 'package:harvest_haven_mobile/features/messages/data/datasources/messages_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/repositories/messages_repository.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/usecases/get_messages.dart';
+import 'package:harvest_haven_mobile/features/messages/domain/usecases/mark_messages_read.dart';
 import 'package:harvest_haven_mobile/features/messages/domain/usecases/send_message.dart';
 import 'package:harvest_haven_mobile/features/notifications/data/datasources/notifications_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/notifications/domain/repositories/notifications_repository.dart';
 import 'package:harvest_haven_mobile/features/notifications/domain/usecases/get_notifications.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/get_unread_notification_count.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/mark_all_notifications_read.dart';
+import 'package:harvest_haven_mobile/features/notifications/domain/usecases/mark_notification_read.dart';
 import 'package:harvest_haven_mobile/features/savings/data/datasources/savings_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/savings/domain/repositories/savings_repository.dart';
 import 'package:harvest_haven_mobile/features/savings/domain/usecases/get_savings.dart';
@@ -29,11 +33,14 @@ import 'package:harvest_haven_mobile/features/settings/domain/repositories/setti
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/change_account_password.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/get_profile.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/usecases/update_avatar.dart';
+import 'package:harvest_haven_mobile/features/settings/domain/usecases/upload_profile_photo.dart';
 import 'package:harvest_haven_mobile/features/targets/data/datasources/targets_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/repositories/targets_repository.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/create_target.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/delete_target.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/get_targets.dart';
 import 'package:harvest_haven_mobile/features/targets/domain/usecases/save_target_draft.dart';
+import 'package:harvest_haven_mobile/features/targets/domain/usecases/update_target.dart';
 import 'package:harvest_haven_mobile/features/transactions/data/datasources/transactions_remote_datasource.dart';
 import 'package:harvest_haven_mobile/features/transactions/domain/repositories/transactions_repository.dart';
 import 'package:harvest_haven_mobile/features/transactions/domain/usecases/get_history.dart';
@@ -102,6 +109,10 @@ class MockGetTargets extends Mock implements GetTargets {}
 
 class MockCreateTarget extends Mock implements CreateTarget {}
 
+class MockUpdateTarget extends Mock implements UpdateTarget {}
+
+class MockDeleteTarget extends Mock implements DeleteTarget {}
+
 class MockSaveTargetDraft extends Mock implements SaveTargetDraft {}
 
 // messages
@@ -114,6 +125,8 @@ class MockGetMessages extends Mock implements GetMessages {}
 
 class MockSendMessage extends Mock implements SendMessage {}
 
+class MockMarkMessagesRead extends Mock implements MarkMessagesRead {}
+
 // notifications
 class MockNotificationsRepository extends Mock
     implements NotificationsRepository {}
@@ -122,6 +135,14 @@ class MockNotificationsRemoteDataSource extends Mock
     implements NotificationsRemoteDataSource {}
 
 class MockGetNotifications extends Mock implements GetNotifications {}
+
+class MockGetUnreadNotificationCount extends Mock
+    implements GetUnreadNotificationCount {}
+
+class MockMarkNotificationRead extends Mock implements MarkNotificationRead {}
+
+class MockMarkAllNotificationsRead extends Mock
+    implements MarkAllNotificationsRead {}
 
 // settings
 class MockSettingsRepository extends Mock implements SettingsRepository {}
@@ -132,5 +153,7 @@ class MockSettingsRemoteDataSource extends Mock
 class MockGetProfile extends Mock implements GetProfile {}
 
 class MockUpdateAvatar extends Mock implements UpdateAvatar {}
+
+class MockUploadProfilePhoto extends Mock implements UploadProfilePhoto {}
 
 class MockChangeAccountPassword extends Mock implements ChangeAccountPassword {}

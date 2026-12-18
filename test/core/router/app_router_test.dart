@@ -37,7 +37,6 @@ import 'package:harvest_haven_mobile/features/targets/presentation/pages/targets
 import 'package:harvest_haven_mobile/features/transactions/domain/entities/month_summary.dart';
 import 'package:harvest_haven_mobile/features/transactions/domain/entities/transaction_entry.dart';
 import 'package:harvest_haven_mobile/features/transactions/presentation/bloc/transactions_bloc.dart';
-import 'package:harvest_haven_mobile/features/transactions/presentation/pages/history_page.dart';
 import 'package:harvest_haven_mobile/features/transactions/presentation/pages/transaction_report_page.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -397,7 +396,7 @@ void main() {
   });
 
   testWidgets(
-      'navigates from Home View report to TransactionReport and History keeping bottom nav',
+      'navigates from Home View report to TransactionReport with current-month filter and no all-history link',
       (tester) async {
     await pumpRouterApp(tester, initialLocation: AppRoutes.home);
 
@@ -406,13 +405,9 @@ void main() {
 
     expect(find.byType(TransactionReportPage), findsOneWidget);
     expect(find.text('UGX 3,000,280'), findsOneWidget);
-    expect(find.byType(AppBottomNavBar), findsOneWidget);
-
-    await tester.tap(find.text('History'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(HistoryPage), findsOneWidget);
-    expect(find.text('October'), findsOneWidget);
+    expect(find.byKey(const Key('date_range_label')), findsOneWidget);
+    expect(find.byKey(const Key('pick_date_range_button')), findsOneWidget);
+    expect(find.text('History'), findsNothing);
     expect(find.byType(AppBottomNavBar), findsOneWidget);
   });
 

@@ -21,6 +21,7 @@ void main() {
   Future<Either<Failure, User>> call({
     String username = 'kennedy',
     String userId = 'IM077',
+    String code = '123456',
     String password = '123456',
     String confirm = '123456',
     bool terms = true,
@@ -28,6 +29,7 @@ void main() {
       signUp(
         username: username,
         userId: userId,
+        code: code,
         password: password,
         confirmPassword: confirm,
         acceptedTerms: terms,
@@ -40,14 +42,23 @@ void main() {
     when(() => repo.signUp(
           username: any(named: 'username'),
           userId: any(named: 'userId'),
+          code: any(named: 'code'),
           password: any(named: 'password'),
         )).thenAnswer((_) async => const Right<Failure, User>(user));
 
-    final result = await call(username: ' kennedy ', userId: ' IM077 ');
+    final result = await call(
+      username: ' kennedy ',
+      userId: ' IM077 ',
+      code: ' 123456 ',
+    );
 
     expect(result, const Right<Failure, User>(user));
     verify(() => repo.signUp(
-        username: 'kennedy', userId: 'IM077', password: '123456')).called(1);
+          username: 'kennedy',
+          userId: 'IM077',
+          code: '123456',
+          password: '123456',
+        )).called(1);
   });
 
   test('rejects an empty username', () async {
@@ -58,6 +69,11 @@ void main() {
   test('rejects an empty user ID', () async {
     expect(await call(userId: ''),
         failsWith('Enter the user ID given by admin'));
+  });
+
+  test('rejects an empty activation code', () async {
+    expect(await call(code: ' '),
+        failsWith('Enter the activation code given by admin'));
   });
 
   test('rejects a short password', () async {
@@ -75,6 +91,7 @@ void main() {
     verifyNever(() => repo.signUp(
           username: any(named: 'username'),
           userId: any(named: 'userId'),
+          code: any(named: 'code'),
           password: any(named: 'password'),
         ));
   });

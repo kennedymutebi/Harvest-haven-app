@@ -1,18 +1,7 @@
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/notifications/domain/entities/app_notification.dart';
 
-/// JSON model for [AppNotification].
-///
-/// Expected item JSON shape once backend endpoints are defined:
-/// ```json
-/// {
-///   "id": "n-1",
-///   "category": "saving",
-///   "title": "Saving",
-///   "body": "Thanks for working with us",
-///   "date_label": "Today",
-///   "is_read": false
-/// }
-/// ```
+/// JSON model for [AppNotification] (`GET /api/mobile/notifications/`).
 class AppNotificationModel extends AppNotification {
   const AppNotificationModel({
     required super.id,
@@ -25,12 +14,12 @@ class AppNotificationModel extends AppNotification {
 
   factory AppNotificationModel.fromJson(Map<String, dynamic> json) {
     return AppNotificationModel(
-      id: json['id'].toString(),
-      category: parseCategory(json['category'] as String?),
-      title: json['title'] as String,
-      body: json['body'] as String,
-      dateLabel: (json['date_label'] as String?) ?? '',
-      isRead: (json['is_read'] as bool?) ?? false,
+      id: JsonParsers.parseString(json['id']),
+      category: parseCategory(JsonParsers.parseNullableString(json['category'])),
+      title: JsonParsers.parseString(json['title']),
+      body: JsonParsers.parseString(json['body']),
+      dateLabel: JsonParsers.parseString(json['date_label']),
+      isRead: JsonParsers.parseBool(json['is_read']),
     );
   }
 

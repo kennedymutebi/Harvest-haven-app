@@ -82,7 +82,18 @@ class NotificationsPage extends StatelessWidget {
                 AppDimens.s24,
               ),
               children: [
-                PageHeader(title: 'Notifications', onBack: onBack),
+                PageHeader(
+                  title: 'Notifications',
+                  onBack: onBack,
+                  trailing: state.unreadCount > 0
+                      ? TextButton(
+                          key: const Key('notifications_mark_all_read'),
+                          onPressed: () =>
+                              bloc.add(const AllNotificationsReadMarked()),
+                          child: const Text('Mark all read'),
+                        )
+                      : null,
+                ),
                 const SizedBox(height: AppDimens.s20),
                 if (items.isEmpty)
                   const Padding(
@@ -114,8 +125,10 @@ class NotificationsPage extends StatelessWidget {
     AppNotification item,
   ) {
     bloc.add(NotificationReadMarked(item.id));
+    final isSupportReply = item.category == NotificationCategory.alert &&
+        item.title.toLowerCase().contains('reply');
     if (onNotificationTap != null &&
-        item.category != NotificationCategory.alert) {
+        (item.category != NotificationCategory.alert || isSupportReply)) {
       onNotificationTap!(item);
       return;
     }

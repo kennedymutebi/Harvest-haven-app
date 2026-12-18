@@ -11,6 +11,7 @@ abstract class AuthRepository {
   Future<Either<Failure, User>> signUp({
     required String username,
     required String userId,
+    required String code,
     required String password,
   });
 
@@ -29,4 +30,6 @@ abstract class AuthRepository {
     required String resetToken,
     required String newPassword,
   });
+
+  Future<Either<Failure, Unit>> logout();
 }

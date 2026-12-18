@@ -4,11 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harvest_haven_mobile/core/error/failures.dart';
 import 'package:harvest_haven_mobile/core/theme/app_theme.dart';
+import 'package:harvest_haven_mobile/core/widgets/avatar_bell_header.dart';
 import 'package:harvest_haven_mobile/core/widgets/error_view.dart';
 import 'package:harvest_haven_mobile/features/settings/domain/entities/profile.dart';
+import 'package:harvest_haven_mobile/features/settings/presentation/bloc/profile_avatar_cubit.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/pages/settings_page.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/widgets/profile_avatar_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
@@ -16,6 +19,7 @@ import '../../../../helpers/mocks.dart';
 void main() {
   late MockGetProfile getProfile;
   late MockUpdateAvatar updateAvatar;
+  late MockUploadProfilePhoto uploadProfilePhoto;
   late MockChangeAccountPassword changeAccountPassword;
 
   const sampleProfile = Profile(
@@ -28,12 +32,15 @@ void main() {
   setUp(() {
     getProfile = MockGetProfile();
     updateAvatar = MockUpdateAvatar();
+    uploadProfilePhoto = MockUploadProfilePhoto();
     changeAccountPassword = MockChangeAccountPassword();
   });
 
   Future<void> pumpPage(
     WidgetTester tester, {
     VoidCallback? onChangePassword,
+    ProfilePhotoPickerFn? onPickPhoto,
+    ProfileAvatarCubit? avatarCubit,
     Size physicalSize = const Size(1290, 2796),
   }) async {
     tester.view.physicalSize = physicalSize;
@@ -43,7 +50,9 @@ void main() {
     final bloc = SettingsBloc(
       getProfile: getProfile,
       updateAvatar: updateAvatar,
+      uploadProfilePhoto: uploadProfilePhoto,
       changeAccountPassword: changeAccountPassword,
+      profileAvatarCubit: avatarCubit,
     );
     addTearDown(bloc.close);
     bloc.add(const SettingsRequested());
@@ -54,7 +63,10 @@ void main() {
         home: Scaffold(
           body: BlocProvider<SettingsBloc>.value(
             value: bloc,
-            child: SettingsPage(onChangePassword: onChangePassword ?? () {}),
+            child: SettingsPage(
+              onChangePassword: onChangePassword ?? () {},
+              onPickPhoto: onPickPhoto,
+            ),
           ),
         ),
       ),
@@ -136,5 +148,74 @@ void main() {
 
     expect(find.text('AMT0989'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('gallery photo upload updates settings avatar and header avatar',
+      (tester) async {
+    const uploadedUrl = 'https://example.invalid/media/profile_pictures/a1.webp';
+    final avatarCubit = ProfileAvatarCubit(getProfile: getProfile);
+    addTearDown(avatarCubit.close);
+
+    when(() => getProfile())
+        .thenAnswer((_) async => const Right(sampleProfile));
+    when(
+      () => uploadProfilePhoto(
+        bytes: const [1, 2, 3, 4],
+        filename: 'portrait.jpg',
+      ),
+    ).thenAnswer(
+      (_) async => Right(sampleProfile.copyWith(avatarId: uploadedUrl)),
+    );
+
+    ImageSource? chosenSource;
+    await pumpPage(
+      tester,
+      avatarCubit: avatarCubit,
+      onPickPhoto: (source) async {
+        chosenSource = source;
+        return (bytes: const [1, 2, 3, 4], filename: 'portrait.jpg');
+      },
+    );
+
+    await tester.tap(find.byKey(const Key('avatar_edit_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('avatar_pick_camera')), findsOneWidget);
+    expect(find.byKey(const Key('avatar_pick_gallery')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('avatar_pick_gallery')));
+    await tester.pumpAndSettle();
+
+    expect(chosenSource, ImageSource.gallery);
+    verify(
+      () => uploadProfilePhoto(
+        bytes: const [1, 2, 3, 4],
+        filename: 'portrait.jpg',
+      ),
+    ).called(1);
+    expect(find.text('Profile photo updated'), findsOneWidget);
+    expect(
+      find.byKey(const Key('profile_avatar_network_image')),
+      findsOneWidget,
+    );
+    expect(avatarCubit.state.avatarId, uploadedUrl);
+
+    // Verify AvatarBellHeader displays the uploaded photo URL from ProfileAvatarCubit
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: BlocProvider<ProfileAvatarCubit>.value(
+            value: avatarCubit,
+            child: const AvatarBellHeader(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const Key('header_avatar_network_image')),
+      findsOneWidget,
+    );
   });
 }

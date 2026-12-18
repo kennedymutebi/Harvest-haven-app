@@ -64,6 +64,32 @@ class TargetsFakeDataSource implements TargetsRemoteDataSource {
     ),
   ];
 
+  /// Mirrors backend `select_dashboard_primary_target`:
+  /// priority published targets first (oldest first), else first published
+  /// target, or `null` when no active targets remain.
+  SavingsTargetModel? get primaryTarget {
+    SavingsTargetModel? firstPublished;
+    for (final target in _targets) {
+      if (target.isDraft) continue;
+      if (target.isPriority) return target;
+      firstPublished ??= target;
+    }
+    return firstPublished;
+  }
+
+  void _insertInBackendOrder(SavingsTargetModel item) {
+    if (item.isPriority) {
+      final firstNonPriority = _targets.indexWhere((t) => !t.isPriority);
+      if (firstNonPriority == -1) {
+        _targets.add(item);
+      } else {
+        _targets.insert(firstNonPriority, item);
+      }
+    } else {
+      _targets.add(item);
+    }
+  }
+
   @override
   Future<TargetsOverviewModel> getTargets() async {
     await Future<void>.delayed(delay);
@@ -88,12 +114,41 @@ class TargetsFakeDataSource implements TargetsRemoteDataSource {
       statusCaption:
           params.category == TargetCategory.emergency ? 'secured' : 'reached',
     );
-    if (params.isPriority) {
-      _targets.insert(0, created);
-    } else {
-      _targets.add(created);
-    }
+    _insertInBackendOrder(created);
     return created;
+  }
+
+  @override
+  Future<SavingsTargetModel> updateTarget(
+    String targetId,
+    TargetDraftParams params,
+  ) async {
+    await Future<void>.delayed(delay);
+    final idx = _targets.indexWhere((t) => t.id == targetId);
+    final existing = idx >= 0 ? _targets[idx] : null;
+    final updated = SavingsTargetModel(
+      id: targetId,
+      name: params.name,
+      savedAmount: existing?.savedAmount ?? 0,
+      targetAmount: params.targetAmount,
+      category: params.category,
+      targetDate: params.targetDate,
+      isPriority: params.isPriority,
+      statusCaption:
+          params.category == TargetCategory.emergency ? 'secured' : 'reached',
+    );
+    if (idx >= 0) {
+      _targets.removeAt(idx);
+    }
+    _insertInBackendOrder(updated);
+    return updated;
+  }
+
+  @override
+  Future<void> deleteTarget(String targetId) async {
+    await Future<void>.delayed(delay);
+    _targets.removeWhere((t) => t.id == targetId);
+    _drafts.removeWhere((d) => d.id == targetId);
   }
 
   @override

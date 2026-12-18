@@ -60,4 +60,21 @@ class MessagesFakeDataSource implements MessagesRemoteDataSource {
     _messages.add(sent);
     return sent;
   }
+
+  @override
+  Future<void> markRepliesRead() async {
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      if (!m.isFromMe && !m.isRead) {
+        _messages[i] = ChatMessageModel(
+          id: m.id,
+          text: m.text,
+          isFromMe: m.isFromMe,
+          dateLabel: m.dateLabel,
+          isRead: true,
+          createdAt: m.createdAt,
+        );
+      }
+    }
+  }
 }

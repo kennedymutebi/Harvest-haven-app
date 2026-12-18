@@ -8,7 +8,8 @@ import 'package:harvest_haven_mobile/features/messages/domain/entities/chat_mess
 ///
 /// - Received (admin/support): left-aligned lavender-grey (`#F2F1F9`), dark
 ///   text with account IDs (e.g. `AMT001`) highlighted in brand green.
-/// - Sent (member): right-aligned metallic green gradient with white text.
+/// - Sent (member): right-aligned metallic green gradient with white text and
+///   a compact read/sent receipt checkmark.
 class ChatBubble extends StatelessWidget {
   const ChatBubble({super.key, required this.message});
 
@@ -35,15 +36,35 @@ class ChatBubble extends StatelessWidget {
             gradient: isMe ? AppColors.primaryGradient : null,
             borderRadius: BorderRadius.circular(18),
           ),
-          child: isMe
-              ? Text(
-                  message.text,
-                  style: AppText.paragraphMedium.copyWith(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                )
-              : _buildHighlightedText(message.text),
+          child: Column(
+            crossAxisAlignment:
+                isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              isMe
+                  ? Text(
+                      message.text,
+                      style: AppText.paragraphMedium.copyWith(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    )
+                  : _buildHighlightedText(message.text),
+              if (isMe) ...[
+                const SizedBox(height: 4),
+                Icon(
+                  message.isRead
+                      ? Icons.done_all_rounded
+                      : Icons.done_rounded,
+                  key: Key('chat_receipt_${message.id}'),
+                  size: 14,
+                  color: message.isRead
+                      ? AppColors.onPrimary
+                      : AppColors.onPrimary.withValues(alpha: 0.7),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

@@ -11,7 +11,10 @@ class TransactionsFakeDataSource implements TransactionsRemoteDataSource {
   final Duration delay;
 
   @override
-  Future<TransactionReportModel> getTransactions() async {
+  Future<TransactionReportModel> getTransactions({
+    DateTime? from,
+    DateTime? to,
+  }) async {
     await Future<void>.delayed(delay);
     // DEVELOPMENT SAMPLE DATA matching Transaction Report (2).png.
     return const TransactionReportModel(

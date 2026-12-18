@@ -13,6 +13,7 @@ class SignUp {
   Future<Either<Failure, User>> call({
     required String username,
     required String userId,
+    required String code,
     required String password,
     required String confirmPassword,
     required bool acceptedTerms,
@@ -20,6 +21,8 @@ class SignUp {
     final error =
         Validators.required(username, 'Enter the username given by admin') ??
             Validators.required(userId, 'Enter the user ID given by admin') ??
+            Validators.required(
+                code, 'Enter the activation code given by admin') ??
             Validators.required(password, 'Enter a password') ??
             Validators.minLength(password, minPasswordLength,
                 'Password must be at least $minPasswordLength characters') ??
@@ -34,6 +37,7 @@ class SignUp {
     return _repository.signUp(
       username: username.trim(),
       userId: userId.trim(),
+      code: code.trim(),
       password: password,
     );
   }

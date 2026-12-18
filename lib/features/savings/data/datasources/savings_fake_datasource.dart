@@ -20,25 +20,44 @@ class SavingsFakeDataSource implements SavingsRemoteDataSource {
     SavingEntryModel(id: '9', date: DateTime(2026, 10, 1), amount: 500000),
   ];
 
+  List<SavingEntryModel> _filter(DateTime? from, DateTime? to) {
+    if (from == null && to == null) return _sampleEntries;
+    return _sampleEntries.where((e) {
+      if (from != null && e.date.isBefore(DateTime(from.year, from.month, from.day))) {
+        return false;
+      }
+      if (to != null && e.date.isAfter(DateTime(to.year, to.month, to.day))) {
+        return false;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
   @override
-  Future<SavingsLedgerModel> getSavings() async {
+  Future<SavingsLedgerModel> getSavings({DateTime? from, DateTime? to}) async {
     await Future<void>.delayed(delay);
-    // DEVELOPMENT SAMPLE DATA matching Group 12353.png.
+    final entries = _filter(from, to);
+    final total = (from == null && to == null)
+        ? 3200000
+        : entries.fold<int>(0, (sum, e) => sum + e.amount);
     return SavingsLedgerModel(
-      totalAmount: 3200000,
+      totalAmount: total,
       unreadNotifications: 3,
-      entries: _sampleEntries,
+      entries: entries,
     );
   }
 
   @override
-  Future<SavingsLedgerModel> getWithdrawals() async {
+  Future<SavingsLedgerModel> getWithdrawals({DateTime? from, DateTime? to}) async {
     await Future<void>.delayed(delay);
-    // DEVELOPMENT SAMPLE DATA matching Interest Rate.png.
+    final entries = _filter(from, to);
+    final total = (from == null && to == null)
+        ? 20350000
+        : entries.fold<int>(0, (sum, e) => sum + e.amount);
     return SavingsLedgerModel(
-      totalAmount: 20350000,
+      totalAmount: total,
       unreadNotifications: 3,
-      entries: _sampleEntries,
+      entries: entries,
     );
   }
 }

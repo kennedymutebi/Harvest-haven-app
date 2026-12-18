@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:harvest_haven_mobile/core/error/exceptions.dart';
+import 'package:harvest_haven_mobile/core/network/api_call.dart';
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/auth/data/models/user_model.dart';
 
 abstract class AuthRemoteDataSource {
@@ -11,6 +12,7 @@ abstract class AuthRemoteDataSource {
   Future<UserModel> signUp({
     required String username,
     required String userId,
+    required String code,
     required String password,
   });
 
@@ -28,9 +30,11 @@ abstract class AuthRemoteDataSource {
     required String resetToken,
     required String newPassword,
   });
+
+  Future<void> logout({String? refreshToken});
 }
 
-/// Real API calls. Endpoints and bodies are ASSUMED until the API exists.
+/// Real Django REST API calls under `BASE_URL` (`/api/mobile`).
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl(this._dio);
   final Dio _dio;
@@ -39,62 +43,84 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<UserModel> signIn({
     required String username,
     required String password,
-  }) async =>
-      UserModel.fromJson(await _send(
-          '/auth/login', {'username': username, 'password': password}));
+  }) =>
+      apiCall(() async {
+        final res = await _dio.post<dynamic>(
+          '/auth/login/',
+          data: {'username': username, 'password': password},
+        );
+        return UserModel.fromJson(JsonParsers.asMap(res.data));
+      });
 
   @override
   Future<UserModel> signUp({
     required String username,
     required String userId,
+    required String code,
     required String password,
-  }) async =>
-      UserModel.fromJson(await _send('/auth/register', {
-        'username': username,
-        'user_id': userId,
-        'password': password,
-      }));
+  }) =>
+      apiCall(() async {
+        final res = await _dio.post<dynamic>(
+          '/auth/register/',
+          data: {
+            'username': username,
+            'user_id': userId,
+            'code': code,
+            'password': password,
+          },
+        );
+        return UserModel.fromJson(JsonParsers.asMap(res.data));
+      });
 
   @override
   Future<void> requestResetCode({
     required String userId,
     required String email,
-  }) async {
-    await _send('/auth/forgot-password', {'user_id': userId, 'email': email});
-  }
+  }) =>
+      apiCall(() async {
+        await _dio.post<dynamic>(
+          '/auth/forgot-password/',
+          data: {
+            'user_id': userId,
+            if (email.trim().isNotEmpty) 'email': email.trim(),
+          },
+        );
+      });
 
-  /// ASSUMED response: { "reset_token": "..." }
   @override
   Future<String> verifyResetCode({
     required String userId,
     required String code,
-  }) async {
-    final data =
-        await _send('/auth/verify-code', {'user_id': userId, 'code': code});
-    return data['reset_token'] as String;
-  }
+  }) =>
+      apiCall(() async {
+        final res = await _dio.post<dynamic>(
+          '/auth/verify-code/',
+          data: {'user_id': userId, 'code': code},
+        );
+        final data = JsonParsers.asMap(res.data);
+        return JsonParsers.parseString(data['reset_token']);
+      });
 
   @override
   Future<void> changePassword({
     required String resetToken,
     required String newPassword,
-  }) async {
-    await _send('/auth/reset-password',
-        {'reset_token': resetToken, 'password': newPassword});
-  }
+  }) =>
+      apiCall(() async {
+        await _dio.post<dynamic>(
+          '/auth/reset-password/',
+          data: {'reset_token': resetToken, 'password': newPassword},
+        );
+      });
 
-  Future<Map<String, dynamic>> _send(
-      String path, Map<String, dynamic> body) async {
-    try {
-      final res = await _dio.post<Map<String, dynamic>>(path, data: body);
-      return res.data ?? <String, dynamic>{};
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 401) throw const UnauthorizedException();
-      if (e.type == DioExceptionType.connectionError ||
-          e.type == DioExceptionType.connectionTimeout) {
-        throw const NetworkException();
-      }
-      throw const ServerException();
-    }
-  }
+  @override
+  Future<void> logout({String? refreshToken}) => apiCall(() async {
+        await _dio.post<dynamic>(
+          '/auth/logout/',
+          data: {
+            if (refreshToken != null && refreshToken.isNotEmpty)
+              'refresh': refreshToken,
+          },
+        );
+      });
 }

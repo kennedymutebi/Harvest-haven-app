@@ -7,10 +7,10 @@ void main() {
       'id': 'oct-2026',
       'period_label': 'October',
       'as_of_date': '30/11/2026',
-      'total_collected': 500000,
-      'total_withdrawn': 20000,
-      'charges': 3000,
-      'closing_balance': 487000,
+      'total_collected': '500000.00',
+      'total_withdrawn': '20000.00',
+      'charges': '3000.00',
+      'closing_balance': '487000.00',
       'initially_expanded': false,
     });
 

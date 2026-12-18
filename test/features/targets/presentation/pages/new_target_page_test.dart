@@ -13,6 +13,8 @@ import '../../../../helpers/mocks.dart';
 void main() {
   late MockGetTargets getTargets;
   late MockCreateTarget createTarget;
+  late MockUpdateTarget updateTarget;
+  late MockDeleteTarget deleteTarget;
   late MockSaveTargetDraft saveTargetDraft;
 
   setUpAll(() {
@@ -28,13 +30,17 @@ void main() {
   setUp(() {
     getTargets = MockGetTargets();
     createTarget = MockCreateTarget();
+    updateTarget = MockUpdateTarget();
+    deleteTarget = MockDeleteTarget();
     saveTargetDraft = MockSaveTargetDraft();
   });
 
   Future<void> pumpPage(
     WidgetTester tester, {
+    SavingsTarget? existingTarget,
     VoidCallback? onClose,
     ValueChanged<String>? onCreated,
+    VoidCallback? onUpdated,
     Size physicalSize = const Size(1290, 2796),
   }) async {
     tester.view.physicalSize = physicalSize;
@@ -44,6 +50,8 @@ void main() {
     final bloc = TargetsBloc(
       getTargets: getTargets,
       createTarget: createTarget,
+      updateTarget: updateTarget,
+      deleteTarget: deleteTarget,
       saveTargetDraft: saveTargetDraft,
     );
     addTearDown(bloc.close);
@@ -55,8 +63,10 @@ void main() {
           body: BlocProvider<TargetsBloc>.value(
             value: bloc,
             child: NewTargetPage(
+              existingTarget: existingTarget,
               onClose: onClose ?? () {},
               onCreated: onCreated ?? (_) {},
+              onUpdated: onUpdated,
             ),
           ),
         ),
@@ -160,5 +170,64 @@ void main() {
 
     expect(find.text('New Target'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('edit mode pre-populates target fields and submits PATCH update',
+      (tester) async {
+    const existing = SavingsTarget(
+      id: 't-7',
+      name: 'Old Name',
+      savedAmount: 50000,
+      targetAmount: 100000,
+      category: TargetCategory.education,
+      isPriority: false,
+    );
+    when(() => updateTarget('t-7', any())).thenAnswer(
+      (_) async => const Right(
+        SavingsTarget(
+          id: 't-7',
+          name: 'Updated Name',
+          savedAmount: 50000,
+          targetAmount: 100000,
+          category: TargetCategory.education,
+          isPriority: false,
+        ),
+      ),
+    );
+    when(() => getTargets()).thenAnswer(
+      (_) async => const Right(TargetsOverview(targets: [])),
+    );
+
+    var updatedCalled = false;
+    await pumpPage(
+      tester,
+      existingTarget: existing,
+      onUpdated: () => updatedCalled = true,
+    );
+
+    expect(find.text('Edit Target'), findsOneWidget);
+    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Save as Draft & Finish Later'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('target_name_field')),
+      'Updated Name',
+    );
+    final saveBtn = find.text('Save Changes');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(updatedCalled, isTrue);
+    verify(
+      () => updateTarget(
+        't-7',
+        any(
+          that: isA<TargetDraftParams>()
+              .having((p) => p.name, 'name', 'Updated Name')
+              .having((p) => p.targetAmount, 'targetAmount', 100000),
+        ),
+      ),
+    ).called(1);
   });
 }

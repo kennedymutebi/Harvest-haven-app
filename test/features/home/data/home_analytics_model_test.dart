@@ -3,18 +3,19 @@ import 'package:harvest_haven_mobile/features/home/data/models/home_analytics_mo
 import 'package:harvest_haven_mobile/features/home/domain/entities/home_analytics.dart';
 
 void main() {
-  test('fromJson reads summary fields and both chart series', () {
+  test('fromJson reads summary fields and both chart series including string amounts',
+      () {
     final model = HomeAnalyticsModel.fromJson({
-      'total_saving_this_month': 5300000,
-      'balance': 1000,
+      'total_saving_this_month': '5300000.00',
+      'balance': '1000.00',
       'selected_month': 'Apr',
-      'unread_notifications': 3,
+      'unread_notifications': '3',
       'balance_series': [
-        {'month': 'Jan', 'low': 25, 'mid': 45, 'high': 65},
+        {'month': 'Jan', 'low': '25.00', 'mid': 45, 'high': '65'},
         {'month': 'Apr', 'low': 22.5, 'mid': 45.0, 'high': 72.5},
       ],
       'monthly_savings': [
-        {'month': 'JAN', 'amount': 370},
+        {'month': 'JAN', 'amount': '370.00'},
         {'month': 'FEB', 'amount': 495.0},
       ],
     });

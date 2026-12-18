@@ -17,6 +17,8 @@ import '../../../../helpers/mocks.dart';
 void main() {
   late MockGetTargets getTargets;
   late MockCreateTarget createTarget;
+  late MockUpdateTarget updateTarget;
+  late MockDeleteTarget deleteTarget;
   late MockSaveTargetDraft saveTargetDraft;
 
   final overview = TargetsOverview(
@@ -45,12 +47,15 @@ void main() {
   setUp(() {
     getTargets = MockGetTargets();
     createTarget = MockCreateTarget();
+    updateTarget = MockUpdateTarget();
+    deleteTarget = MockDeleteTarget();
     saveTargetDraft = MockSaveTargetDraft();
   });
 
   Future<void> pumpPage(
     WidgetTester tester, {
     VoidCallback? onNewTarget,
+    ValueChanged<SavingsTarget>? onEditTarget,
     Size physicalSize = const Size(1290, 2796),
   }) async {
     tester.view.physicalSize = physicalSize;
@@ -60,6 +65,8 @@ void main() {
     final bloc = TargetsBloc(
       getTargets: getTargets,
       createTarget: createTarget,
+      updateTarget: updateTarget,
+      deleteTarget: deleteTarget,
       saveTargetDraft: saveTargetDraft,
     );
     addTearDown(bloc.close);
@@ -73,6 +80,7 @@ void main() {
             value: bloc,
             child: TargetsPage(
               onNewTarget: onNewTarget ?? () {},
+              onEditTarget: onEditTarget,
               now: () => DateTime(2026, 8, 4),
             ),
           ),
@@ -130,5 +138,47 @@ void main() {
 
     expect(find.text('School Fees 2025'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows visible Edit and Delete actions with confirm dialog and no add-money button',
+      (tester) async {
+    when(() => getTargets()).thenAnswer((_) async => Right(overview));
+    when(() => deleteTarget('t-1'))
+        .thenAnswer((_) async => const Right(unit));
+
+    SavingsTarget? edited;
+    await pumpPage(tester, onEditTarget: (t) => edited = t);
+
+    // No add-money / contribute button anywhere on targets
+    expect(find.textContaining('Contribute'), findsNothing);
+    expect(find.textContaining('Add Money'), findsNothing);
+
+    // Percentage progress is shown
+    expect(find.text('80% reached'), findsOneWidget);
+
+    // Visible Edit button opens edit callback
+    final editBtn = find.byKey(const Key('target_edit_t-1'));
+    expect(editBtn, findsOneWidget);
+    await tester.ensureVisible(editBtn);
+    await tester.tap(editBtn);
+    await tester.pump();
+    expect(edited?.id, 't-1');
+
+    // Visible Delete button opens confirmation dialog and deletes on confirm
+    when(() => getTargets()).thenAnswer(
+      (_) async => Right(TargetsOverview(targets: [overview.targets[1]])),
+    );
+    final deleteBtn = find.byKey(const Key('target_delete_t-1'));
+    await tester.ensureVisible(deleteBtn);
+    await tester.tap(deleteBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete Target'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm_delete_button')));
+    await tester.pumpAndSettle();
+
+    verify(() => deleteTarget('t-1')).called(1);
+    expect(find.text('School Fees 2025'), findsNothing);
+    expect(find.text('Emergency Fund'), findsOneWidget);
   });
 }

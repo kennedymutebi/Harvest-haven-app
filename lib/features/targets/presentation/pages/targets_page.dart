@@ -18,12 +18,14 @@ class TargetsPage extends StatelessWidget {
   const TargetsPage({
     super.key,
     required this.onNewTarget,
+    this.onEditTarget,
     this.onBellTap,
     this.onAvatarTap,
     this.now,
   });
 
   final VoidCallback onNewTarget;
+  final ValueChanged<SavingsTarget>? onEditTarget;
   final VoidCallback? onBellTap;
   final VoidCallback? onAvatarTap;
   final DateTime Function()? now;
@@ -32,12 +34,27 @@ class TargetsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: BlocConsumer<TargetsBloc, TargetsState>(
-        listenWhen: (prev, curr) => prev.status != curr.status,
+        listenWhen: (prev, curr) =>
+            prev.status != curr.status ||
+            prev.submitStatus != curr.submitStatus ||
+            prev.lastAction != curr.lastAction,
         listener: (context, state) {
           if (state.status == ViewStatus.failure && state.overview != null) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message ?? 'Could not refresh')),
             );
+          } else if (state.submitStatus == ViewStatus.failure &&
+              ModalRoute.of(context)?.isCurrent != false) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message ?? 'Could not update target')),
+            );
+            context.read<TargetsBloc>().add(const TargetSubmissionCleared());
+          } else if (state.submitStatus == ViewStatus.success &&
+              state.lastAction == TargetSubmissionAction.deleted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message ?? 'Target deleted')),
+            );
+            context.read<TargetsBloc>().add(const TargetSubmissionCleared());
           }
         },
         builder: (context, state) {
@@ -128,6 +145,8 @@ class TargetsPage extends StatelessWidget {
                     TargetCard(
                       target: visible[i],
                       now: now,
+                      onEditTap: () => _handleEdit(context, visible[i]),
+                      onDeleteTap: () => _confirmDelete(context, visible[i]),
                       onMoreTap: () => _showTargetDetails(context, visible[i]),
                     ),
                   ],
@@ -137,6 +156,42 @@ class TargetsPage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  void _handleEdit(BuildContext context, SavingsTarget target) {
+    onEditTarget?.call(target);
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    SavingsTarget target,
+  ) async {
+    final bloc = context.read<TargetsBloc>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Target'),
+        content: Text(
+          'Delete "${target.name}"? Your SACCO savings balance will not be affected.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('confirm_delete_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('confirm_delete_button'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      bloc.add(TargetDeletedRequested(target.id));
+    }
   }
 
   void _showTargetDetails(BuildContext context, SavingsTarget target) {
@@ -155,6 +210,36 @@ class TargetsPage extends StatelessWidget {
                 'Progress: ${target.progressPercent}%'
                 '${target.isPriority ? ' • Top Goal' : ''}',
                 style: AppText.paragraphMedium,
+              ),
+              const SizedBox(height: AppDimens.s16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.primaryDeep,
+                ),
+                title: const Text('Edit Target'),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _handleEdit(context, target);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
+                ),
+                title: Text(
+                  'Delete Target',
+                  style: AppText.paragraphMedium.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmDelete(context, target);
+                },
               ),
             ],
           ),

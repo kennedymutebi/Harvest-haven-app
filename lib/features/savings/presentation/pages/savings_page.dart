@@ -5,6 +5,7 @@ import 'package:harvest_haven_mobile/core/theme/colors.dart';
 import 'package:harvest_haven_mobile/core/theme/text_styles.dart';
 import 'package:harvest_haven_mobile/core/utils/view_status.dart';
 import 'package:harvest_haven_mobile/core/widgets/amount_text.dart';
+import 'package:harvest_haven_mobile/core/widgets/date_range_filter_bar.dart';
 import 'package:harvest_haven_mobile/core/widgets/empty_view.dart';
 import 'package:harvest_haven_mobile/core/widgets/error_view.dart';
 import 'package:harvest_haven_mobile/core/widgets/loading_view.dart';
@@ -69,7 +70,10 @@ class SavingsPage extends StatelessWidget {
 
           return RefreshIndicator(
             onRefresh: () async {
-              bloc.add(const SavingsRequested());
+              bloc.add(SavingsRequested(
+                from: state.fromDate,
+                to: state.toDate,
+              ));
               await bloc.stream.firstWhere(
                 (s) => s.status != ViewStatus.loading,
               );
@@ -99,7 +103,16 @@ class SavingsPage extends StatelessWidget {
                   background: AppColors.primaryDeep,
                   icon: Icons.view_in_ar_rounded,
                 ),
-                const SizedBox(height: AppDimens.s24),
+                const SizedBox(height: AppDimens.s16),
+                DateRangeFilterBar(
+                  fromDate: state.fromDate,
+                  toDate: state.toDate,
+                  onRangePicked: (range) => bloc.add(
+                    SavingsRequested(from: range.start, to: range.end),
+                  ),
+                  onReset: () => bloc.add(const SavingsRequested()),
+                ),
+                const SizedBox(height: AppDimens.s16),
                 Row(
                   children: [
                     Expanded(

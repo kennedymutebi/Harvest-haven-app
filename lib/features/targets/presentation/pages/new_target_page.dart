@@ -16,18 +16,22 @@ import 'package:harvest_haven_mobile/features/targets/presentation/widgets/amoun
 import 'package:harvest_haven_mobile/features/targets/presentation/widgets/category_chips.dart';
 import 'package:harvest_haven_mobile/features/targets/presentation/widgets/priority_switch.dart';
 
-/// New Savings Target form matching Figma `Transaction Report.png`.
+/// New or Edit Savings Target form matching Figma `Transaction Report.png`.
 class NewTargetPage extends StatefulWidget {
   const NewTargetPage({
     super.key,
     required this.onClose,
     required this.onCreated,
+    this.existingTarget,
+    this.onUpdated,
     this.onBellTap,
     this.onAvatarTap,
   });
 
   final VoidCallback onClose;
   final ValueChanged<String> onCreated;
+  final SavingsTarget? existingTarget;
+  final VoidCallback? onUpdated;
   final VoidCallback? onBellTap;
   final VoidCallback? onAvatarTap;
 
@@ -44,6 +48,22 @@ class _NewTargetPageState extends State<NewTargetPage> {
   DateTime? _targetDate = DateTime(2026, 9, 30);
   bool _isPriority = true;
   int? _lastQuickAdd = 5000;
+
+  bool get _isEditing => widget.existingTarget != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingTarget;
+    if (existing != null) {
+      _name.text = existing.name;
+      _amount.text = Money.number(existing.targetAmount);
+      _category = existing.category;
+      _targetDate = existing.targetDate;
+      _isPriority = existing.isPriority;
+      _lastQuickAdd = null;
+    }
+  }
 
   static const _fullMonths = [
     'January',
@@ -95,19 +115,23 @@ class _NewTargetPageState extends State<NewTargetPage> {
     }
   }
 
-  void _createTarget() {
+  void _submitTarget() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    context.read<TargetsBloc>().add(
-          TargetCreatedRequested(
-            TargetDraftParams(
-              name: _name.text.trim(),
-              targetAmount: _parseAmount(),
-              category: _category,
-              targetDate: _targetDate,
-              isPriority: _isPriority,
-            ),
-          ),
-        );
+    final params = TargetDraftParams(
+      name: _name.text.trim(),
+      targetAmount: _parseAmount(),
+      category: _category,
+      targetDate: _targetDate,
+      isPriority: _isPriority,
+    );
+    final existing = widget.existingTarget;
+    if (existing != null) {
+      context.read<TargetsBloc>().add(
+            TargetUpdatedRequested(targetId: existing.id, params: params),
+          );
+    } else {
+      context.read<TargetsBloc>().add(TargetCreatedRequested(params));
+    }
   }
 
   void _saveDraft() {
@@ -198,6 +222,12 @@ class _NewTargetPageState extends State<NewTargetPage> {
               final createdName = state.lastSubmittedTarget!.name;
               bloc.add(const TargetSubmissionCleared());
               widget.onCreated(createdName);
+            } else if (state.lastAction == TargetSubmissionAction.updated) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.message ?? 'Target updated')),
+              );
+              bloc.add(const TargetSubmissionCleared());
+              (widget.onUpdated ?? widget.onClose)();
             } else if (state.lastAction == TargetSubmissionAction.draftSaved) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(state.message ?? 'Draft saved')),
@@ -245,40 +275,44 @@ class _NewTargetPageState extends State<NewTargetPage> {
                         ),
                       ),
                       const SizedBox(width: AppDimens.s12),
-                      const Expanded(
-                        child: Text('New Target', style: AppText.h3),
+                      Expanded(
+                        child: Text(
+                          _isEditing ? 'Edit Target' : 'New Target',
+                          style: AppText.h3,
+                        ),
                       ),
-                      Material(
-                        color: const Color(0xFFF0F1F5),
-                        borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          key: const Key('new_target_drafts_button'),
+                      if (!_isEditing)
+                        Material(
+                          color: const Color(0xFFF0F1F5),
                           borderRadius: BorderRadius.circular(18),
-                          onTap: () => _openDraftsSheet(drafts),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppDimens.s12,
-                              vertical: 6,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.bookmark_border_rounded,
-                                  size: 15,
-                                  color: AppColors.textHeading,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Drafts (${drafts.length})',
-                                  style: AppText.paragraphSmallBold
-                                      .copyWith(color: AppColors.textHeading),
-                                ),
-                              ],
+                          child: InkWell(
+                            key: const Key('new_target_drafts_button'),
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => _openDraftsSheet(drafts),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppDimens.s12,
+                                vertical: 6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.bookmark_border_rounded,
+                                    size: 15,
+                                    color: AppColors.textHeading,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Drafts (${drafts.length})',
+                                    style: AppText.paragraphSmallBold
+                                        .copyWith(color: AppColors.textHeading),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: AppDimens.s16),
@@ -485,20 +519,24 @@ class _NewTargetPageState extends State<NewTargetPage> {
                   ),
                   const SizedBox(height: AppDimens.s20),
                   AppButton(
-                    label: 'Create Savings Target',
-                    icon: Icons.add_circle_outline_rounded,
+                    label: _isEditing ? 'Save Changes' : 'Create Savings Target',
+                    icon: _isEditing
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.add_circle_outline_rounded,
                     isLoading: submitting,
-                    onPressed: _createTarget,
+                    onPressed: _submitTarget,
                   ),
-                  const SizedBox(height: AppDimens.s16),
-                  Center(
-                    child: AppTextLink(
-                      'Save as Draft & Finish Later',
-                      onPressed: submitting ? null : _saveDraft,
-                      style: AppText.paragraphMedium
-                          .copyWith(color: AppColors.textPrimary),
+                  if (!_isEditing) ...[
+                    const SizedBox(height: AppDimens.s16),
+                    Center(
+                      child: AppTextLink(
+                        'Save as Draft & Finish Later',
+                        onPressed: submitting ? null : _saveDraft,
+                        style: AppText.paragraphMedium
+                            .copyWith(color: AppColors.textPrimary),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

@@ -31,6 +31,37 @@ class DashboardSummary extends Equatable {
   final int withdrawnToday;
   final int unreadNotifications;
 
+  DashboardSummary copyWith({
+    String? displayName,
+    int? totalBalance,
+    double? changePercent,
+    int? withdrawals,
+    int? charges,
+    int? deposits,
+    int? lastMonth,
+    int? thisMonth,
+    String? targetName,
+    double? targetProgress,
+    int? receivedToday,
+    int? withdrawnToday,
+    int? unreadNotifications,
+  }) =>
+      DashboardSummary(
+        displayName: displayName ?? this.displayName,
+        totalBalance: totalBalance ?? this.totalBalance,
+        changePercent: changePercent ?? this.changePercent,
+        withdrawals: withdrawals ?? this.withdrawals,
+        charges: charges ?? this.charges,
+        deposits: deposits ?? this.deposits,
+        lastMonth: lastMonth ?? this.lastMonth,
+        thisMonth: thisMonth ?? this.thisMonth,
+        targetName: targetName ?? this.targetName,
+        targetProgress: targetProgress ?? this.targetProgress,
+        receivedToday: receivedToday ?? this.receivedToday,
+        withdrawnToday: withdrawnToday ?? this.withdrawnToday,
+        unreadNotifications: unreadNotifications ?? this.unreadNotifications,
+      );
+
   @override
   List<Object?> get props => [
         displayName,

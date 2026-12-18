@@ -35,6 +35,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
   final _userId = TextEditingController();
+  final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
@@ -45,6 +46,7 @@ class _SignUpPageState extends State<SignUpPage> {
   void dispose() {
     _username.dispose();
     _userId.dispose();
+    _code.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -59,6 +61,7 @@ class _SignUpPageState extends State<SignUpPage> {
     context.read<SignUpCubit>().signUp(
           username: _username.text.trim(),
           userId: _userId.text.trim(),
+          code: _code.text.trim(),
           password: _password.text,
           confirmPassword: _confirm.text,
           acceptedTerms: _accepted,
@@ -114,6 +117,16 @@ class _SignUpPageState extends State<SignUpPage> {
                   textInputAction: TextInputAction.next,
                   validator: (v) => Validators.required(
                       v, 'Enter the user ID given by admin'),
+                ),
+                const SizedBox(height: AppDimens.s20),
+                AppTextField(
+                  key: const Key('sign_up_code_field'),
+                  controller: _code,
+                  hint: 'activation code given by admin',
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  validator: (v) => Validators.required(
+                      v, 'Enter the activation code given by admin'),
                 ),
                 const SizedBox(height: AppDimens.s20),
                 AppTextField(

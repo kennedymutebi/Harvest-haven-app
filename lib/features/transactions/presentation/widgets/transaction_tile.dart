@@ -4,6 +4,7 @@ import 'package:harvest_haven_mobile/core/theme/colors.dart';
 import 'package:harvest_haven_mobile/core/theme/text_styles.dart';
 import 'package:harvest_haven_mobile/core/widgets/amount_text.dart';
 import 'package:harvest_haven_mobile/features/transactions/domain/entities/transaction_entry.dart';
+import 'package:intl/intl.dart';
 
 /// Single transaction row matching Figma `Transaction Report (2).png`.
 class TransactionTile extends StatelessWidget {
@@ -11,9 +12,22 @@ class TransactionTile extends StatelessWidget {
 
   final TransactionEntry entry;
 
+  String? _buildMetaLine() {
+    final parts = <String>[];
+    if (entry.date != null) {
+      parts.add(DateFormat('dd MMM yyyy').format(entry.date!));
+    }
+    if (entry.subtitle != null && entry.subtitle!.isNotEmpty) {
+      parts.add(entry.subtitle!);
+    }
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final isWithdrawal = entry.type == TransactionType.withdrawal;
+    final metaLine = _buildMetaLine();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -51,11 +65,10 @@ class TransactionTile extends StatelessWidget {
                       style: AppText.paragraphLargeBold
                           .copyWith(color: AppColors.textHeading),
                     ),
-                    if (entry.subtitle != null &&
-                        entry.subtitle!.isNotEmpty) ...[
+                    if (metaLine != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        entry.subtitle!,
+                        metaLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.paragraphSmall

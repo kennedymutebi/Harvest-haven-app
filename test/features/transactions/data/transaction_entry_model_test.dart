@@ -10,7 +10,7 @@ void main() {
       'type': 'withdrawal',
       'title': 'Withdraw',
       'subtitle': 'Successfully',
-      'amount': 3000280,
+      'amount': '3000280.00',
       'date_group': 'Today',
     });
     final deposit = TransactionEntryModel.fromJson({
@@ -18,6 +18,7 @@ void main() {
       'type': 'deposit',
       'amount': 2001200.0,
       'date_group': 'Yesterday',
+      'subtitle': '',
     });
 
     expect(withdrawal.id, '1');
@@ -35,12 +36,12 @@ void main() {
 
   test('TransactionReportModel.fromJson parses entries and unread count', () {
     final report = TransactionReportModel.fromJson({
-      'unread_notifications': 3,
+      'unread_notifications': '3',
       'entries': [
         {
           'id': '1',
           'type': 'deposit',
-          'amount': 50000,
+          'amount': '50000.00',
           'date_group': 'Today',
         },
       ],

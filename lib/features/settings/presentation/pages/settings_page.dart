@@ -12,6 +12,10 @@ import 'package:harvest_haven_mobile/features/settings/domain/entities/profile.d
 import 'package:harvest_haven_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/widgets/profile_avatar_picker.dart';
 import 'package:harvest_haven_mobile/features/settings/presentation/widgets/settings_tile.dart';
+import 'package:image_picker/image_picker.dart';
+
+typedef PickedPhoto = ({List<int> bytes, String filename});
+typedef ProfilePhotoPickerFn = Future<PickedPhoto?> Function(ImageSource source);
 
 /// Settings and Profile screen matching Figma `Setting #1.png`.
 class SettingsPage extends StatelessWidget {
@@ -19,10 +23,14 @@ class SettingsPage extends StatelessWidget {
     super.key,
     required this.onChangePassword,
     this.onBack,
+    this.onSignOut,
+    this.onPickPhoto,
   });
 
   final VoidCallback onChangePassword;
   final VoidCallback? onBack;
+  final VoidCallback? onSignOut;
+  final ProfilePhotoPickerFn? onPickPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -134,12 +142,54 @@ class SettingsPage extends StatelessWidget {
                   trailingValue: profile.customerId,
                   showChevron: false,
                 ),
+                if (onSignOut != null)
+                  SettingsTile(
+                    key: const Key('settings_sign_out_tile'),
+                    title: 'Sign out',
+                    onTap: onSignOut,
+                  ),
               ],
             ),
           );
         },
       ),
     );
+  }
+
+  Future<void> _pickAndUploadPhoto(
+    BuildContext context,
+    SettingsBloc bloc,
+    ImageSource source,
+  ) async {
+    try {
+      final PickedPhoto? picked;
+      if (onPickPhoto != null) {
+        picked = await onPickPhoto!(source);
+      } else {
+        final file = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1024,
+          imageQuality: 80,
+        );
+        if (file == null) return;
+        final bytes = await file.readAsBytes();
+        final name = file.name.isNotEmpty ? file.name : 'avatar.jpg';
+        picked = (bytes: bytes, filename: name);
+      }
+      if (picked == null || picked.bytes.isEmpty) return;
+      bloc.add(
+        AvatarPhotoUploadRequested(
+          bytes: picked.bytes,
+          filename: picked.filename,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not select photo')),
+        );
+      }
+    }
   }
 
   void _openAvatarSheet(
@@ -149,15 +199,57 @@ class SettingsPage extends StatelessWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimens.s24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Choose profile avatar', style: AppText.h3),
-              const SizedBox(height: AppDimens.s16),
+              const Text('Profile Photo', style: AppText.h3),
+              const SizedBox(height: AppDimens.s12),
+              ListTile(
+                key: const Key('avatar_pick_camera'),
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primaryLight,
+                  child: Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
+                title: const Text(
+                  'Take a Photo',
+                  style: AppText.paragraphMediumBold,
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickAndUploadPhoto(context, bloc, ImageSource.camera);
+                },
+              ),
+              ListTile(
+                key: const Key('avatar_pick_gallery'),
+                contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.primaryLight,
+                  child: Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
+                title: const Text(
+                  'Choose from Gallery',
+                  style: AppText.paragraphMediumBold,
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _pickAndUploadPhoto(context, bloc, ImageSource.gallery);
+                },
+              ),
+              const Divider(height: AppDimens.s24),
+              const Text('Or choose a preset avatar', style: AppText.paragraphSmallBold),
+              const SizedBox(height: AppDimens.s8),
               for (final preset in ProfileAvatarPicker.presets)
                 ListTile(
                   key: Key('avatar_preset_${preset.$1}'),

@@ -5,4 +5,5 @@ import 'package:harvest_haven_mobile/features/messages/domain/entities/chat_mess
 abstract class MessagesRepository {
   Future<Either<Failure, ChatThread>> getMessages();
   Future<Either<Failure, ChatMessage>> sendMessage(String text);
+  Future<Either<Failure, Unit>> markRepliesRead();
 }

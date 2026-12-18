@@ -5,6 +5,7 @@ import 'package:harvest_haven_mobile/core/theme/colors.dart';
 import 'package:harvest_haven_mobile/core/theme/text_styles.dart';
 import 'package:harvest_haven_mobile/core/utils/view_status.dart';
 import 'package:harvest_haven_mobile/core/widgets/amount_text.dart';
+import 'package:harvest_haven_mobile/core/widgets/date_range_filter_bar.dart';
 import 'package:harvest_haven_mobile/core/widgets/empty_view.dart';
 import 'package:harvest_haven_mobile/core/widgets/error_view.dart';
 import 'package:harvest_haven_mobile/core/widgets/loading_view.dart';
@@ -73,7 +74,10 @@ class WithdrawalsPage extends StatelessWidget {
 
           return RefreshIndicator(
             onRefresh: () async {
-              bloc.add(const WithdrawalsRequested());
+              bloc.add(WithdrawalsRequested(
+                from: state.fromDate,
+                to: state.toDate,
+              ));
               await bloc.stream.firstWhere(
                 (s) => s.status != ViewStatus.loading,
               );
@@ -104,7 +108,16 @@ class WithdrawalsPage extends StatelessWidget {
                   background: AppColors.danger,
                   icon: Icons.view_in_ar_outlined,
                 ),
-                const SizedBox(height: AppDimens.s24),
+                const SizedBox(height: AppDimens.s16),
+                DateRangeFilterBar(
+                  fromDate: state.fromDate,
+                  toDate: state.toDate,
+                  onRangePicked: (range) => bloc.add(
+                    WithdrawalsRequested(from: range.start, to: range.end),
+                  ),
+                  onReset: () => bloc.add(const WithdrawalsRequested()),
+                ),
+                const SizedBox(height: AppDimens.s16),
                 Row(
                   children: [
                     Expanded(

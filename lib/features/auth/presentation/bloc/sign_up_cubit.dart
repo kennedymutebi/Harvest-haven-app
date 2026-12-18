@@ -13,6 +13,7 @@ class SignUpCubit extends Cubit<AuthState> {
   Future<void> signUp({
     required String username,
     required String userId,
+    required String code,
     required String password,
     required String confirmPassword,
     required bool acceptedTerms,
@@ -21,6 +22,7 @@ class SignUpCubit extends Cubit<AuthState> {
     final result = await _signUp(
       username: username,
       userId: userId,
+      code: code,
       password: password,
       confirmPassword: confirmPassword,
       acceptedTerms: acceptedTerms,

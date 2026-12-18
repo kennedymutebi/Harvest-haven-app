@@ -1,19 +1,7 @@
+import 'package:harvest_haven_mobile/core/utils/json_parsers.dart';
 import 'package:harvest_haven_mobile/features/transactions/domain/entities/month_summary.dart';
 
-/// JSON model for [MonthSummary].
-///
-/// Expected item JSON shape once backend endpoints are defined:
-/// ```json
-/// {
-///   "id": "oct-2026",
-///   "period_label": "October",
-///   "as_of_date": "30/11/2026",
-///   "total_collected": 500000,
-///   "total_withdrawn": 20000,
-///   "charges": 3000,
-///   "closing_balance": 487000
-/// }
-/// ```
+/// JSON model for [MonthSummary] (`GET /api/mobile/history/`).
 class MonthSummaryModel extends MonthSummary {
   const MonthSummaryModel({
     required super.id,
@@ -28,14 +16,18 @@ class MonthSummaryModel extends MonthSummary {
 
   factory MonthSummaryModel.fromJson(Map<String, dynamic> json) {
     return MonthSummaryModel(
-      id: json['id'].toString(),
-      periodLabel: json['period_label'] as String,
-      asOfDate: json['as_of_date'] as String?,
-      totalCollected: (json['total_collected'] as num).toInt(),
-      totalWithdrawn: (json['total_withdrawn'] as num).toInt(),
-      charges: (json['charges'] as num).toInt(),
-      closingBalance: (json['closing_balance'] as num).toInt(),
-      initiallyExpanded: (json['initially_expanded'] as bool?) ?? true,
+      id: JsonParsers.parseString(json['id']),
+      periodLabel: JsonParsers.parseString(json['period_label']),
+      asOfDate:
+          JsonParsers.parseNullableString(json['as_of_date'], emptyAsNull: true),
+      totalCollected: JsonParsers.parseInt(json['total_collected']),
+      totalWithdrawn: JsonParsers.parseInt(json['total_withdrawn']),
+      charges: JsonParsers.parseInt(json['charges']),
+      closingBalance: JsonParsers.parseInt(json['closing_balance']),
+      initiallyExpanded: JsonParsers.parseBool(
+        json['initially_expanded'],
+        fallback: true,
+      ),
     );
   }
 }

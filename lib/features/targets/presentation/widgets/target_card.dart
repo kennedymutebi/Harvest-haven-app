@@ -12,11 +12,15 @@ class TargetCard extends StatelessWidget {
     super.key,
     required this.target,
     this.onMoreTap,
+    this.onEditTap,
+    this.onDeleteTap,
     this.now,
   });
 
   final SavingsTarget target;
   final VoidCallback? onMoreTap;
+  final VoidCallback? onEditTap;
+  final VoidCallback? onDeleteTap;
   final DateTime Function()? now;
 
   static const _months = [
@@ -161,11 +165,47 @@ class TargetCard extends StatelessWidget {
                 color: AppColors.primaryDeep,
               ),
               const SizedBox(width: 6),
-              Text(
-                '$percent% $caption',
-                style: AppText.paragraphSmall
-                    .copyWith(color: AppColors.textPrimary),
+              Expanded(
+                child: Text(
+                  '$percent% $caption',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.paragraphSmall
+                      .copyWith(color: AppColors.textPrimary),
+                ),
               ),
+              if (onEditTap != null)
+                TextButton.icon(
+                  key: Key('target_edit_${target.id}'),
+                  onPressed: onEditTap,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryDeep,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.edit_outlined, size: 15),
+                  label: const Text('Edit'),
+                ),
+              if (onDeleteTap != null)
+                TextButton.icon(
+                  key: Key('target_delete_${target.id}'),
+                  onPressed: onDeleteTap,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 15),
+                  label: const Text('Delete'),
+                ),
             ],
           ),
         ],
